@@ -129,6 +129,8 @@ void __fastcall GameWindow::onPollKeyboard(char* keyboard, void* unused)
     s_functions[kAcquire] = reinterpret_cast<void*>(&acquireKeyboard);
     s_functions[kGetDeviceState] = reinterpret_cast<void*>(&readKeyboard);
     void*& device = *reinterpret_cast<void**>(keyboard + blur::address::kDeviceInKeyboard);
+    static std::recursive_mutex s_reading; // the loading screen has a thread of its own, and mustn't find the other one's keyboard here
+    const std::lock_guard lock(s_reading);
     FilteredKeyboard filtered{s_functions, device};
     if (g_window == nullptr || device == nullptr) {
         g_pollKeyboard(keyboard, unused);
