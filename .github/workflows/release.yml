@@ -1,0 +1,70 @@
+name: release
+
+# Every push to main is built and tried. Pushing a tag such as v0.1.0 also publishes the plugin as a GitHub Release, with a
+# zip to unpack into the game's folder.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-2022 # has Visual Studio 2022, which CMakePresets.json asks for
+    permissions:
+      contents: write # create the release and upload the zip
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(\w+ VERSION ([\d.]+)').Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+              throw "The tag $env:GITHUB_REF_NAME doesn't match the version $version in CMakeLists.txt."
+          }
+
+      - name: Keep the Chromium Embedded Framework from one build to the next
+        uses: actions/cache@v4
+        with:
+          path: build/cef
+          key: cef-${{ hashFiles('tools/get_cef.ps1') }}
+
+      - name: Build and try what works without the game
+        run: .\build.ps1 -Test
+
+      - name: Pack
+        run: |
+          $name = "BlurCef-$env:GITHUB_REF_NAME".Replace('/', '-')
+          $folder = "dist\scripts\BlurCef"
+          Copy-Item README.md $folder
+          Copy-Item LICENSE "$folder\LICENSE.txt"
+          Copy-Item third_party\ultimate-asi-loader\LICENSE.txt "$folder\LICENSE of dinput8.dll.txt"
+          Copy-Item third_party\minhook\LICENSE.txt "$folder\LICENSE of MinHook.txt"
+          Compress-Archive -Path dist\* -DestinationPath "$name.zip"
+          # The same without the browser itself, for those who have it already. Its page says when that is enough.
+          foreach ($part in "libcef.dll", "chrome_elf.dll", "icudtl.dat", "resources.pak", "chrome_100_percent.pak", "v8_context_snapshot.bin", "locales", "LICENSES of Chromium.html") {
+              Remove-Item "$folder\$part" -Recurse
+          }
+          Compress-Archive -Path dist\* -DestinationPath "$name-update.zip"
+          "NAME=$name" | Add-Content $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlurCef
+          path: ${{ env.NAME }}.zip
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "docs/releases/$env:GITHUB_REF_NAME.md"
+          $files = @("$env:NAME.zip")
+          if (Select-String -Path $notes -Pattern "update.zip" -Quiet) { $files += "$env:NAME-update.zip" }
+          gh release create $env:GITHUB_REF_NAME $files --title "BlurCef $env:GITHUB_REF_NAME" --notes-file $notes
+          exit $LASTEXITCODE

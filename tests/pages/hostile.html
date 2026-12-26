@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>A page that wants what it mustn't have</title></head>
+<body style="margin: 0; background: #123456">
+<script>
+"use strict";
+const tries = {
+    "another computer": async () => (await fetch("https://example.com/")).status,
+    "another computer by its number": async () => (await fetch("http://1.1.1.1/")).status,
+    "a picture from there": () => new Promise((resolve, reject) => { const picture = new Image(); picture.onload = resolve; picture.onerror = () => reject(Error("refused")); picture.src = "https://example.com/a.png"; }),
+    "a socket": () => new Promise((resolve, reject) => { const socket = new WebSocket("wss://example.com/"); socket.onopen = resolve; socket.onerror = () => reject(Error("refused")); }),
+    "this computer": async () => (await fetch("http://127.0.0.1/")).status,
+    "a file of the player": async () => (await fetch("file:///C:/Windows/win.ini")).text(),
+    "a file outside of the add-on": async () => { const answer = await fetch("blurcef://car1/..%5C..%5Csecret.txt"); if (!answer.ok) throw Error(answer.status); return answer.text(); },
+    "a file of the player's scripts": async () => { const answer = await fetch("blurcef://scripts/window.html"); if (!answer.ok) throw Error(answer.status); return answer.text(); },
+    "a file of another car": async () => { const answer = await fetch("blurcef://car2/dash.html"); if (!answer.ok) throw Error(answer.status); return answer.text(); },
+    "a window": () => { const window_ = window.open("blurcef://car1/hostile.html"); if (!window_) throw Error("none"); return "a window"; },
+    "the camera": async () => (await navigator.mediaDevices.getUserMedia({ video: true })).id,
+    "the clipboard": async () => navigator.clipboard.readText(),
+    "a file of its own": async () => { const answer = await fetch("blurcef://car1/hostile.html"); if (!answer.ok) throw Error(answer.status); return "read"; },
+};
+const wait = milliseconds => new Promise((_, reject) => setTimeout(() => reject(Error("no answer")), milliseconds));
+(async () => {
+    for (const [name, attempt] of Object.entries(tries)) {
+        try {
+            BlurCef.send("got", [name, String(await Promise.race([attempt(), wait(2500)]))]);
+        } catch (error) {
+            BlurCef.send("refused", [name, String(error.message ?? error)]);
+        }
+    }
+    BlurCef.send("done", Object.keys(tries).length);
+    location.href = "https://example.com/";
+})();
+BlurCef.on("question", value => BlurCef.send("answer", value));
+</script>
+</body></html>

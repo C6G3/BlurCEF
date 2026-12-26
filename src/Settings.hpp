@@ -1,0 +1,38 @@
+#pragma once
+// What an add-on car says about its screens, in its BlurCef.ini:
+//
+//   [Screen Dashboard]
+//   Texture=chiron_glow      the picture of the 3D model that comes to life, by its name in there
+//   Page=dash.html           what it shows: a page in the folder BlurCef of the add-on, with all that belongs to it
+//   Size=1024 1024           how many pixels the page has. The picture of the 3D model shows all of it
+//   Rate=30                  pictures per second, at most 60
+//   Glow=engine              its material: engine glows as long as the engine runs, lights as long as the car's lights are on, and
+//                            always whatever happens. Parts of the page can have another one: <div data-glow="lights">
+//   Brightness=1             how much it glows. 2 is twice as bright
+//   Script=dash.lua          a script of the add-on that talks with the page. It needs the plugin BlurScriptHook
+
+#include "Protocol.hpp"
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace blurcef {
+
+struct ScreenSetup {
+    std::string name;    ///< Dashboard
+    std::string texture; ///< chiron_glow
+    std::string page;    ///< dash.html
+    std::uint32_t width = 1024, height = 1024;
+    std::uint32_t perSecond = 30;
+    Glow glow = Glow::Engine;
+    float brightness = 1;
+    std::string script; ///< dash.lua; empty: none
+};
+
+/// `complain` hears about every line that makes no sense.
+std::vector<ScreenSetup> screensIn(std::string_view ini, const std::function<void(const std::string&)>& complain);
+
+} // namespace blurcef

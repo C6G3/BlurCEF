@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What a window has to be able to do</title>
+<style>
+    * { margin: 0; box-sizing: border-box; }
+    body > * { position: fixed; }
+    #panel { left: 100px; top: 100px; width: 600px; height: 400px; background: #203040; }
+    #panel > * { position: absolute; left: 20px; }
+    #button { top: 20px; width: 100px; height: 40px; cursor: pointer; }
+    #field { top: 80px; width: 200px; height: 30px; }
+    #list { top: 140px; width: 200px; height: 30px; }
+    #slider { top: 200px; width: 200px; margin: 0; }
+    #hide { top: 260px; width: 100px; height: 40px; }
+    #veil { left: 800px; top: 100px; width: 100px; height: 100px; background: rgba(255, 0, 0, 0.5); }
+    #corner { right: 0; bottom: 0; width: 40px; height: 40px; background: #00ff00; }
+</style>
+</head>
+<body>
+<div id="panel">
+    <button id="button">Press</button>
+    <input id="field" type="text">
+    <select id="list"><option>first</option><option>second</option><option>third</option></select>
+    <input id="slider" type="range" min="0" max="100" value="0">
+    <button id="hide">Hide</button>
+</div>
+<div id="veil"></div>
+<div id="corner"></div>
+<script>
+"use strict";
+const by = id => document.getElementById(id);
+by("button").addEventListener("click", event => BlurCef.send("clicked", { x: event.clientX, y: event.clientY, times: event.detail }));
+by("field").addEventListener("input", () => BlurCef.send("written", by("field").value));
+by("list").addEventListener("change", () => BlurCef.send("chosen", by("list").value));
+by("slider").addEventListener("input", () => BlurCef.send("slider", Number(by("slider").value)));
+by("hide").addEventListener("click", () => BlurCef.hide());
+by("panel").addEventListener("mouseenter", () => BlurCef.send("inside", true));
+by("panel").addEventListener("mouseleave", () => BlurCef.send("inside", false));
+addEventListener("wheel", event => BlurCef.send("wheel", Math.round(event.deltaY)));
+addEventListener("keydown", event => BlurCef.send("key", [event.key, event.code]));
+document.addEventListener("visibilitychange", () => BlurCef.send("visible", document.visibilityState));
+BlurCef.on("hello", value => BlurCef.send("echo", value));
+BlurCef.on("numbered", value => BlurCef.send("numbers", (window.numbers = [...(window.numbers ?? []), value])));
+BlurCef.on("car", car => BlurCef.send("speed", car.speed));
+BlurCef.on("call", name => BlurCef.call(name, 2, { b: 3 }).then(value => BlurCef.send("called", value ?? "nothing"), error => BlurCef.send("refused", error.message)));
+BlurCef.on("pretend", () => BlurCef.send(" shown", "whatever"));
+BlurCef.send("size", [innerWidth, innerHeight, devicePixelRatio]);
+</script>
+</body>
+</html>

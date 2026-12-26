@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.ini text eol=crlf
+*.asi binary
+*.png binary
+*.wav binary
+*.jpg binary
+*.gif binary

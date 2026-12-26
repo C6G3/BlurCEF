@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A dial that is print, and a display</title>
+<style>
+    * { margin: 0; }
+    html, body { width: 1024px; height: 1024px; overflow: hidden; background: transparent; font: 700 74px/1 sans-serif; color: #fff; }
+    body > * { position: absolute; }
+    #dial { left: 0; top: 514px; width: 512px; height: 512px; }
+    #display { left: 533px; top: 639px; width: 373px; height: 326px; background: #08102a; }
+    #display div { position: absolute; left: 110px; top: 178px; }
+    #display i { position: absolute; left: 0; top: 20px; width: 373px; height: 40px; background: #39b3ff; transform-origin: left; }
+</style>
+</head>
+<body>
+<svg id="dial" data-glow="lights" viewBox="-256 -256 512 512">
+    <circle r="236" fill="none" stroke="#fff" stroke-width="30" stroke-dasharray="6 18"/>
+    <path id="needle" d="M-4 0 H4 V-210 H-4 Z" fill="#ff2a1c"/>
+</svg>
+<div id="display"><i></i><div>0</div></div>
+<script>
+"use strict";
+BlurCef.on("car", car => {
+    const kmh = car.speed * 3.6;
+    document.getElementById("needle").setAttribute("transform", `rotate(${kmh * 0.56 - 140})`);
+    document.querySelector("#display div").textContent = kmh.toFixed(1);
+    document.querySelector("#display i").style.transform = `scaleX(${car.revs / car.revLimit})`;
+});
+// What it was told the last time, and what it shall remember until the next time.
+BlurCef.send("remembered", localStorage.getItem("note"));
+BlurCef.on("remember", note => {
+    localStorage.setItem("note", note);
+    BlurCef.send("noted", note);
+});
+</script>
+</body>
+</html>
