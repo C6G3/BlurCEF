@@ -53,7 +53,8 @@ public:
     bool resize(std::uint32_t page, const OpenPage& about);
     void close(std::uint32_t page);
     void setRate(std::uint32_t page, std::uint32_t perSecond);
-    void tell(const CarNow& car);
+    /// The numbers of its car, for a page on a screen; or those of the player's car, for all windows: kAllPages.
+    void tell(std::uint32_t page, const CarNow& car);
     /// `value` is JSON. A page that isn't there yet hears it later.
     void tell(std::uint32_t page, const std::string& name, const std::string& value);
     void use(std::uint32_t page, const MouseNow& mouse);
@@ -63,6 +64,9 @@ public:
     /// Gives what is new of a page to `show`: the whole picture, and which part has changed. When that returns false, the same
     /// comes again. Returns whether there was something.
     bool update(std::uint32_t page, const std::function<bool(const std::uint32_t* pixels, const RECT& changed)>& show);
+    /// The same for somebody else than the game, on a thread of his own: gives the whole newest picture to `look`, unless it is the one with
+    /// the number `known`; then this is its number. It takes nothing away from update().
+    bool look(std::uint32_t page, std::uint32_t& known, const std::function<void(const std::uint32_t* pixels)>& look);
     /// What the page has drawn until now is of no use any more.
     void forgetPicture(std::uint32_t page);
     /// How solid the page is at a place of its picture, 0 to 255. Nothing when the browser is drawing there just now.
@@ -94,8 +98,8 @@ private:
     BrowserListener& m_listener;
     std::atomic<bool> m_isStarted = false;
 
-    std::mutex m_picturesMutex; ///< for these. It is held while a picture is copied
-    std::map<std::uint32_t, std::unique_ptr<SharedBoard>> m_pictures;
+    std::mutex m_picturesMutex; ///< for these. It is held while the game copies a picture
+    std::map<std::uint32_t, std::shared_ptr<SharedBoard>> m_pictures;
 
     std::mutex m_mutex; ///< for these
     std::condition_variable m_hasWork;

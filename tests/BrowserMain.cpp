@@ -47,6 +47,11 @@ int wmain(int count, wchar_t** words)
     Copy dash{kSize, kSize};
     const auto began = Clock::now();
     const std::uint32_t page = browser.open("blurcef://car1/gauges.html", {.width = kSize, .height = kSize, .perSecond = 30, .scale = 1});
+    std::vector<std::uint32_t> pages{page};
+    const auto tellAll = [&](const blurcef::CarNow& now) {
+        for (const std::uint32_t one : pages)
+            browser.tell(one, now);
+    };
     double firstPicture = 0, spent = 0, worst = 0;
     int rounds = 0, late = 0;
     blurcef::CarNow car{};
@@ -64,7 +69,7 @@ int wmain(int count, wchar_t** words)
         car.ahead = static_cast<float>(400 / 5 * std::exp(-(time - 3) / 5) / 3.6 / 9.81);
         const auto before = Clock::now();
         if (rounds % 2 == 0)
-            browser.tell(car);
+            tellAll(car);
         const bool isNew = browser.update(page, [&](const std::uint32_t* pixels, const RECT& part) { return dash.take(pixels, part); });
         const double took = std::chrono::duration<double, std::milli>(Clock::now() - before).count();
         spent += took;
@@ -106,7 +111,7 @@ int wmain(int count, wchar_t** words)
     const auto letPass = [&](double seconds) {
         for (int i = 0; i < seconds * 60; ++i) {
             car.time += 1 / 60.0;
-            browser.tell(car);
+            tellAll(car);
             browser.update(page, [&](const std::uint32_t* pixels, const RECT& part) { return dash.take(pixels, part); });
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
         }
@@ -136,7 +141,7 @@ int wmain(int count, wchar_t** words)
     int unseen = 0;
     for (int i = 0; i < 60; ++i) {
         car.speed += 1;
-        browser.tell(car);
+        tellAll(car);
         unseen += browser.update(page, [&](const std::uint32_t* pixels, const RECT& part) { return dash.take(pixels, part); });
         std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
@@ -145,6 +150,7 @@ int wmain(int count, wchar_t** words)
     // The hostile page.
     Copy other{64, 64};
     const std::uint32_t enemy = browser.open("blurcef://car1/hostile.html", {.width = 64, .height = 64, .perSecond = 10, .scale = 1, .isWindow = 0, .glow = blurcef::Glow::Lights});
+    pages.push_back(enemy);
     const auto isDone = [&] { return listener.last("done") != "(nothing)"; };
     for (int i = 0; i < 400 && !isDone(); ++i)
         std::this_thread::sleep_for(std::chrono::milliseconds(100));

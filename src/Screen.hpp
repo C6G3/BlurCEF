@@ -5,6 +5,7 @@
 #include "game/Textures.hpp"
 
 #include <cstdint>
+#include <vector>
 
 namespace blurcef {
 
@@ -21,6 +22,10 @@ public:
 
     /// Puts a part of a picture on the screen. `pixels` is the whole picture, 4 bytes for each: blue, green, red, glow.
     bool show(const std::uint32_t* pixels, const RECT& changed) { return m_picture && copyInto(*m_picture.Get(), pixels, m_width, changed); }
+    /// ... or several of them.
+    bool show(const std::uint32_t* pixels, const std::vector<RECT>& changed) { return m_picture && copyInto(*m_picture.Get(), pixels, m_width, changed); }
+
+    bool hasSize(int width, int height) const { return m_width == width && m_height == height; }
 
 private:
     bool make(IDirect3DTexture9& before);

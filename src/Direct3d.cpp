@@ -2,6 +2,7 @@
 
 #include "game/Addresses.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <utility>
 
@@ -20,14 +21,24 @@ ComPtr<IDirect3DSurface9> finishedPicture(IDirect3DDevice9& graphics)
     return picture;
 }
 
-bool copyInto(IDirect3DTexture9& texture, const std::uint32_t* pixels, int width, const RECT& part)
+bool copyInto(IDirect3DTexture9& texture, const std::uint32_t* pixels, int width, const RECT& part) { return copyInto(texture, pixels, width, std::vector<RECT>{part}); }
+
+bool copyInto(IDirect3DTexture9& texture, const std::uint32_t* pixels, int width, const std::vector<RECT>& parts)
 {
-    D3DLOCKED_RECT locked{};
-    if (part.left >= part.right || part.top >= part.bottom || FAILED(texture.LockRect(0, &locked, &part, 0)))
+    if (parts.empty())
         return false;
-    const std::size_t bytes = static_cast<std::size_t>(part.right - part.left) * 4;
-    for (LONG y = part.top; y < part.bottom; ++y)
-        std::memcpy(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(locked.Pitch) * (y - part.top), pixels + static_cast<std::ptrdiff_t>(width) * y + part.left, bytes);
+    RECT all = parts.front(); // the smallest one with all of them in it. What lies in between stays as it is
+    for (const RECT& part : parts)
+        all = {std::min(all.left, part.left), std::min(all.top, part.top), std::max(all.right, part.right), std::max(all.bottom, part.bottom)};
+    D3DLOCKED_RECT locked{};
+    if (all.left >= all.right || all.top >= all.bottom || FAILED(texture.LockRect(0, &locked, &all, 0)))
+        return false;
+    for (const RECT& part : parts) {
+        const std::size_t bytes = static_cast<std::size_t>(std::max(part.right - part.left, 0L)) * 4;
+        for (LONG y = part.top; y < part.bottom; ++y)
+            std::memcpy(static_cast<char*>(locked.pBits) + static_cast<std::ptrdiff_t>(locked.Pitch) * (y - all.top) + static_cast<std::ptrdiff_t>(part.left - all.left) * 4,
+                        pixels + static_cast<std::ptrdiff_t>(width) * y + part.left, bytes);
+    }
     texture.UnlockRect(0);
     return true;
 }

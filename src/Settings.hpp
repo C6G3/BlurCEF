@@ -32,6 +32,9 @@ struct ScreenSetup {
     std::string script; ///< dash.lua; empty: none
 };
 
+/// The player's own BlurCef.ini, next to the plugin: whether others in his network see the screens of his car, and he theirs (Together=1).
+bool isTogetherIn(std::string_view ini, const std::function<void(const std::string&)>& complain);
+
 /// `complain` hears about every line that makes no sense.
 std::vector<ScreenSetup> screensIn(std::string_view ini, const std::function<void(const std::string&)>& complain);
 

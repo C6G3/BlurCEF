@@ -243,7 +243,7 @@ int wmain(int count, wchar_t** words)
     check(isLike(stage.at(400, 292), 0x203040), "it goes away again");
 
     // The car.
-    browser.tell(blurcef::CarNow{.time = 5, .car = 7, .speed = 50});
+    browser.tell(blurcef::kAllPages, blurcef::CarNow{.time = 5, .car = 7, .speed = 50});
     check(waitFor("speed", "50"), "it hears about the car");
 
     // Functions of a script. This program answers in its place.

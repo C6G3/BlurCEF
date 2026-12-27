@@ -105,7 +105,8 @@ public:
         case Message::Car:
             if (const auto car = numbersFrom<CarNow>(content))
                 for (const auto& [number, one] : m_pages)
-                    one->hear(*car);
+                    if (head.about == number || (head.about == kAllPages && one->isWindow()))
+                        one->hear(*car);
             break;
         case Message::Reload:
             for (const auto& [number, one] : m_pages)

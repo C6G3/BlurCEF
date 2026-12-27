@@ -59,7 +59,7 @@ bool Browser::isInstalled() const
 
 std::uint32_t Browser::open(const std::string& address, const OpenPage& about)
 {
-    auto picture = std::make_unique<SharedBoard>();
+    auto picture = std::make_shared<SharedBoard>();
     const Opening opening{address, about, newName(L"Local\\BlurCef")};
     if (!picture->create(opening.memory, about.width, about.height)) {
         failure("There is no memory for the pictures of {}.", address);
@@ -87,7 +87,7 @@ std::uint32_t Browser::open(const std::string& address, const OpenPage& about)
 
 bool Browser::resize(std::uint32_t page, const OpenPage& about)
 {
-    auto picture = std::make_unique<SharedBoard>();
+    auto picture = std::make_shared<SharedBoard>();
     const std::wstring memory = newName(L"Local\\BlurCef");
     if (!picture->create(memory, about.width, about.height)) {
         failure("There is no memory for pictures of {} x {}.", about.width, about.height);
@@ -136,7 +136,7 @@ void Browser::setRate(std::uint32_t page, std::uint32_t perSecond)
     send({Message::Rate, page, bytesOf(perSecond)});
 }
 
-void Browser::tell(const CarNow& car) { send({Message::Car, kAllPages, bytesOf(car)}); }
+void Browser::tell(std::uint32_t page, const CarNow& car) { send({Message::Car, page, bytesOf(car)}); }
 
 void Browser::tell(std::uint32_t page, const std::string& name, const std::string& value) { send({Message::Tell, page, name + '\0' + value}); }
 
@@ -161,10 +161,13 @@ void Browser::send(Order order)
         const bool isForNow = order.what == Message::Car || order.what == Message::Mouse || order.what == Message::Key;
         if (m_isOver || (!m_isReady && isForNow))
             return;
-        // When the browser is slow, only the newest numbers of the car count, and only the last place of the mouse.
-        const bool isNewer = !m_orders.empty() && m_orders.back().what == order.what && m_orders.back().about == order.about
-                          && (order.what == Message::Car || (isMove(order) && isMove(m_orders.back())));
-        if (isNewer)
+        // When the browser is slow, only the newest numbers of a car count, and only the last place of the mouse.
+        const auto isOlder = [&order](const Order& one) { return one.what == Message::Car && one.about == order.about; };
+        const auto older = order.what == Message::Car ? std::ranges::find_if(m_orders, isOlder) : m_orders.end();
+        const bool isNewer = !m_orders.empty() && isMove(order) && isMove(m_orders.back()) && m_orders.back().about == order.about;
+        if (older != m_orders.end())
+            *older = std::move(order);
+        else if (isNewer)
             m_orders.back() = std::move(order);
         else if (m_orders.size() < kMost)
             m_orders.push_back(std::move(order));
@@ -184,6 +187,27 @@ bool Browser::update(std::uint32_t page, const std::function<bool(const std::uin
     if (isNew)
         board.left = board.top = board.right = board.bottom = 0;
     picture->second->unlock();
+    return isNew;
+}
+
+bool Browser::look(std::uint32_t page, std::uint32_t& known, const std::function<void(const std::uint32_t* pixels)>& look)
+{
+    constexpr DWORD kPatience = 4; // milliseconds: then the browser is drawing
+    std::shared_ptr<SharedBoard> picture; // so the game doesn't have to wait for what happens here
+    {
+        const std::lock_guard lock(m_picturesMutex);
+        if (const auto found = m_pictures.find(page); found != m_pictures.end())
+            picture = found->second;
+    }
+    if (picture == nullptr || !picture->lock(kPatience))
+        return false;
+    const std::uint32_t newest = picture->board().pictures;
+    const bool isNew = newest != known;
+    if (isNew) {
+        look(picture->pixels());
+        known = newest;
+    }
+    picture->unlock();
     return isNew;
 }
 

@@ -9,7 +9,9 @@
 #include "Hook.hpp"
 #include "Log.hpp"
 #include "Scripts.hpp"
+#include "Settings.hpp"
 #include "Windows.hpp"
+#include "resource.h"
 #include "version.h"
 
 #include <windows.h>
@@ -42,13 +44,27 @@ std::optional<std::string> fileIn(const std::filesystem::path& folder, const std
     return std::string(std::istreambuf_iterator<char>(stream), {});
 }
 
+/// The player's settings. They are inside the plugin and not beside it in its zip, because then an update would take back what he has
+/// changed.
+void createSettings(const std::filesystem::path& file)
+{
+    std::error_code missing;
+    const HRSRC place = FindResourceW(g_module, MAKEINTRESOURCEW(ID_SETTINGS), RT_RCDATA);
+    const HGLOBAL data = place != nullptr ? LoadResource(g_module, place) : nullptr;
+    if (data != nullptr && !std::filesystem::exists(file, missing))
+        std::ofstream(file, std::ios::binary).write(static_cast<const char*>(LockResource(data)), static_cast<std::streamsize>(SizeofResource(g_module, place)));
+}
+
 /// Everything the plugin consists of. Never deleted: the game calls into it until the very end.
 class Plugin final : public blurcef::BrowserListener {
 public:
     /// `folder` is the one the plugin lies in: the game's folder "scripts".
     explicit Plugin(const std::filesystem::path& folder)
         : m_ofScripts(folder / L"BlurScriptHook"), browser(*new blurcef::Browser(folder / L"BlurCef", *this)),
-          windows(browser, [this](std::uint32_t window, bool isShown) { scripts.tell({.page = window}, " shown", isShown ? "true" : "false"); }), gameWindow(windows), screens(browser, scripts)
+          windows(browser, [this](std::uint32_t window, bool isShown) { scripts.tell({.page = window}, " shown", isShown ? "true" : "false"); }), gameWindow(windows),
+          screens(browser, scripts, [folder] {
+              return blurcef::isTogetherIn(fileIn(folder, "BlurCef.ini").value_or(""), [](const std::string& problem) { blurcef::warning("BlurCef.ini: {}.", problem); });
+          })
     {
     }
 
@@ -80,6 +96,7 @@ Plugin* g_plugin = nullptr;
 void(__cdecl* g_readTexture)(void*, blur::Texture*) = nullptr;
 void(__fastcall* g_showCameras)(blur::Cameras*, void*, float) = nullptr;
 void(__fastcall* g_readyCar)(blur::DrawnCar*, void*) = nullptr;
+void(__fastcall* g_netStep)(void*, void*, float) = nullptr;
 
 /// After a mistake the plugin does nothing more, and the game goes on without it.
 template <class Callable>
@@ -110,6 +127,12 @@ void __fastcall onReadyCar(blur::DrawnCar* car, void* unused)
     g_readyCar(car, unused);
 }
 
+void __fastcall onNetStep(void* race, void* unused, float seconds)
+{
+    g_netStep(race, unused, seconds);
+    carefully("The network", [&] { g_plugin->screens.onNetwork(); });
+}
+
 void start()
 {
     wchar_t file[MAX_PATH];
@@ -119,11 +142,13 @@ void start()
     blurcef::info("BlurCef {}", BLURCEF_VERSION);
     if (!blurcef::isKnownGame())
         return;
+    createSettings(std::filesystem::path(plugin).replace_extension(L".ini"));
     g_plugin = new Plugin(plugin.parent_path());
     if (!g_plugin->browser.isInstalled())
         blurcef::warning("The folder BlurCef next to BlurCef.asi has no browser in it. There will be no pages. Unpack the whole zip once more.");
     if (MH_Initialize() == MH_OK && blurcef::hook(blur::address::kReadTexture, &onReadTexture, g_readTexture)
-        && blurcef::hook(blur::address::kReadyCar, &onReadyCar, g_readyCar) && blurcef::hook(blur::address::kShowCameras, &onShowCameras, g_showCameras)) {
+        && blurcef::hook(blur::address::kReadyCar, &onReadyCar, g_readyCar) && blurcef::hook(blur::address::kNetStep, &onNetStep, g_netStep)
+        && blurcef::hook(blur::address::kShowCameras, &onShowCameras, g_showCameras)) {
         blurcef::info("ready");
         return;
     }

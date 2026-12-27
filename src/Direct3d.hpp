@@ -7,6 +7,7 @@
 #include <wrl/client.h>
 
 #include <cstdint>
+#include <vector>
 
 namespace blurcef {
 
@@ -20,6 +21,8 @@ ComPtr<IDirect3DSurface9> finishedPicture(IDirect3DDevice9& graphics);
 
 /// Copies a part of a picture into the same place of a texture. `pixels` is the whole picture, `width` of them in a row.
 bool copyInto(IDirect3DTexture9& texture, const std::uint32_t* pixels, int width, const RECT& part);
+/// The same for several parts.
+bool copyInto(IDirect3DTexture9& texture, const std::uint32_t* pixels, int width, const std::vector<RECT>& parts);
 
 /// Puts pictures on top of the game's finished one. Afterwards all is as the game had it.
 class Canvas {

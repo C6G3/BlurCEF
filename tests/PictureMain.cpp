@@ -78,7 +78,7 @@ int wmain(int count, wchar_t** words)
         for (; answered < said.size(); ++answered)
             if (const auto& [from, name, value] = said[answered]; name == " call")
                 browser.tell(page, " answer", std::format("[{},true,{}]", value.substr(1, value.find(',') - 1), answer));
-        browser.tell(blurcef::CarNow{.time = time, .car = 1, .speed = 61.4f + static_cast<float>(time), .revs = 6050, .revLimit = 7000, .gear = 4, .throttle = 1, .right = 0.8f, .ahead = 0.9f, .engine = 1, .lights = 1, .highBeam = 1, .onGround = 1});
+        browser.tell(blurcef::kAllPages, blurcef::CarNow{.time = time, .car = 1, .speed = 61.4f + static_cast<float>(time), .revs = 6050, .revLimit = 7000, .gear = 4, .throttle = 1, .right = 0.8f, .ahead = 0.9f, .engine = 1, .lights = 1, .highBeam = 1, .onGround = 1});
         graphics->UpdateSurface(ground.Get(), nullptr, finished.Get(), nullptr);
         windows.draw(*graphics.Get(), *finished.Get());
         std::this_thread::sleep_for(16ms);

@@ -24,13 +24,14 @@ How it works is in [HOW IT WORKS.md](HOW%20IT%20WORKS.md).
 | `src` | the plugin in the game |
 | `src/Browser`, `src/Pipe`, `src/SharedBoard`, `src/Protocol` | the connection with the browser. The last three are in both programs |
 | `src/CarScreens`, `src/Screen`, `src/Glow`, `src/CarData` | the pages on the screens of cars, and the numbers all pages get about the car |
-| `src/Settings`, `src/AddOn` | the car's `BlurCef.ini`, and the files it brings along |
+| `src/Stream`, `src/Tiles` | the pictures of these screens for the others in a local network |
+| `src/Settings`, `src/AddOn` | the car's `BlurCef.ini`, that of the player, and the files a car brings along |
 | `src/Windows`, `src/GameWindow`, `src/Pointer`, `src/Direct3d` | the windows over the picture: where they are, mouse and keys, and drawing them |
 | `src/Scripts`, `src/Plugin` | what BlurScriptHook hears and calls, and the start |
 | `src/game` | the places in `Blur.exe` the plugin uses, and what cars, cameras and textures look like in memory |
 | `browser` | the browser: `Page` is one page, `Shade` makes out of it what a car shows, `App` has the object `BlurCef` of every page, `Files` lets it get its files |
 | `scripts` | the panel, which goes into the game's `scripts` folder besides the plugin |
-| `tests` | `browser_test` tries a page on a screen and one that wants what it mustn't have, `windows_test` a window with mouse and keys. `page_picture` shows any page over a picture of the game |
+| `tests` | `browser_test` tries a page on a screen and one that wants what it mustn't have, `windows_test` a window with mouse and keys, `stream_test` the way of a screen from one PC to another, also when much gets lost; with a page of yours it measures how much that takes. `page_picture` shows any page over a picture of the game |
 | `tools` | `get_cef.ps1` and `get_loader.ps1` get what belongs to others; `make_game_bytes.py` notes the first bytes of every function used |
 | `third_party` | [MinHook](https://github.com/TsudaKageyu/minhook), and the licence of the ASI loader |
 

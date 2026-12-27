@@ -37,6 +37,8 @@ public:
     void resize(const OpenPage& about, const std::wstring& memory);
     void close();
     bool isClosed() const { return m_isClosed; }
+    /// Over the game's picture, and not on a screen in a car.
+    bool isWindow() const { return m_about.isWindow != 0; }
 
     /// So many pictures per second. 0: nobody looks, so nothing is drawn.
     void setRate(std::uint32_t perSecond);

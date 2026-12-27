@@ -19,7 +19,8 @@ pages remember, and ends as well.
 
 - **The picture.** An add-on car says in its `BlurCef.ini` which texture of its 3D model shows which page. When the game has read this
   texture, the plugin puts one of its own in its place. Until the page is there, it shows what the 3D model had.
-- **How often.** Never more often than the game draws itself, less from outside the car, and not at all when somebody else drives.
+- **How often.** Never more often than the game draws itself, less from outside the car, and not at all while nobody looks at it. A page
+  hears the numbers of its own car, the windows those of the car the player follows.
 - **The glow.** The game's shader for things that glow (`veh_Neon`) multiplies the picture with a number that the game only sets for
   lamps. A dashboard gets what the lamp had that was drawn last, maybe one of another car. So the plugin sets this number whenever the
   game takes one of its textures (`src/Glow.cpp`).
@@ -27,6 +28,25 @@ pages remember, and ends as well.
   dark glass without the engine; `data-glow="lights"` is print with lamps behind it, which burn with the car's lights. The line
   `Glow=` in the ini says it for the whole screen (`browser/Shade.hpp`).
 - **The colours.** The game shows what glows about 1.55 times as bright as it is, up to white. The browser half makes up for that.
+
+## For the others in a local network
+
+Other players see an add-on car without having it: BlurAddOns gives them its 3D model and its sounds, but no page and no script, because
+nothing that runs shall go from PC to PC. So they get the pictures of its screens (`src/Stream.hpp`), through UDP port 20106:
+
+- Once a second a PC tells the others which screens the cars of its players have: the texture, its size, and how much it glows. With that
+  the other PC puts a picture of its own in the texture's place when it loads the car.
+- A PC whose player sits in such a car, or stands within 4 m of it, asks for the pictures four times per second. 1.5 seconds after the last
+  question nothing comes any more.
+- What goes are tiles of 16 x 16 pixels, only those that have changed, packed without losing anything (`src/Tiles.hpp`): 20 times per
+  second for whoever sits in the car, 6 times for whoever stands beside it. A dashboard of 1024 x 1024 with needles and numbers that move all
+  the time needs 340 KB per second like this, the first whole picture 100 KB.
+- What gets lost on the way is asked for again, and each tile goes once more every six seconds in any case. When more than 5 % get lost, the
+  other PC asks for fewer pictures.
+- Whatever comes in is checked: it can change the pixels of this one texture, and nothing else.
+
+Every car with a `BlurCef.ini` takes part by itself. Whoever has the car with its pages on his own PC needs no pictures: his browser draws
+them, with the numbers that the game has for the other one's car. Online there is none of this.
 
 ## A window over the picture
 

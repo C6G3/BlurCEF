@@ -23,6 +23,13 @@ std::string lowered(std::string_view text)
     return result;
 }
 
+/// Some editors begin a file with that.
+void skipMark(std::string_view& ini)
+{
+    if (ini.starts_with("\xEF\xBB\xBF"))
+        ini.remove_prefix(3);
+}
+
 /// Takes everything up to `separator` off the front.
 std::string_view takeUntil(std::string_view& text, char separator)
 {
@@ -41,11 +48,29 @@ std::optional<std::uint32_t> numberFrom(std::string_view text, std::uint32_t lea
 
 } // namespace
 
+bool isTogetherIn(std::string_view ini, const std::function<void(const std::string&)>& complain)
+{
+    skipMark(ini);
+    bool isTogether = true;
+    while (!ini.empty()) {
+        const std::string_view line = takeUntil(ini, '\n');
+        if (line.empty() || line.front() == ';' || line.front() == '#' || line.front() == '[')
+            continue;
+        std::string_view value = line;
+        const std::string key = lowered(takeUntil(value, '='));
+        const std::optional<std::uint32_t> number = numberFrom(trimmed(value), 0, 1);
+        if (key == "together" && number)
+            isTogether = *number == 1;
+        else
+            complain(std::format("{} makes no sense", line));
+    }
+    return isTogether;
+}
+
 std::vector<ScreenSetup> screensIn(std::string_view ini, const std::function<void(const std::string&)>& complain)
 {
     constexpr std::uint32_t kSmallest = 16, kLargest = 4096;
-    if (ini.starts_with("\xEF\xBB\xBF")) // some editors begin a file with that
-        ini.remove_prefix(3);
+    skipMark(ini);
     std::vector<ScreenSetup> screens;
     bool isInScreen = false;
     while (!ini.empty()) {

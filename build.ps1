@@ -74,6 +74,10 @@ if ($Test) {
         & "$tests\windows_test.exe" $browser $pages "$build\windows.raw"
         $failed = $LASTEXITCODE
     }
+    if ($failed -eq 0) {
+        & "$tests\stream_test.exe"
+        $failed = $LASTEXITCODE
+    }
     # What the browser has kept of these pages belongs to nobody.
     Get-Process BlurCef -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$browser\*" } | Wait-Process -Timeout 20
     Remove-Item (Join-Path $browser "cache*") -Recurse

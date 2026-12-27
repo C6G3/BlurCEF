@@ -14,7 +14,8 @@ while it is open; F9 or the cross closes it. It is made with HTML, and it is the
 ![The panel is pulled aside, and its buttons open the doors and the engine lid](docs/panel.webp)
 
 **Live dashboards.** New cars can bring a page for their dials and displays: speed, revs, gear, sprint times, whatever its maker has
-thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on.
+thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on. In a race over
+your own network, whoever sits in the car with you sees them as well.
 
 | | |
 | --- | --- |
@@ -35,6 +36,7 @@ That's all. These are there now:
 | --- | --- |
 | `[game folder]\dinput8.dll` | the ASI loader, which loads plugins into the game |
 | `[game folder]\scripts\BlurCef.asi` | the plugin |
+| `[game folder]\scripts\BlurCef.ini` | the one setting there is. The plugin writes this file at its first start |
 | `[game folder]\scripts\BlurCef` | the browser that draws the pages, this text and the licences |
 | `[game folder]\scripts\BlurScriptHook\panel.lua`, `panel` | the panel |
 
@@ -85,8 +87,11 @@ Everything there is, with examples, is in the reference of BlurScriptHook:
 - **Pages make no sound.** A script can: `car.sound("click.wav")`, with BlurTriggers.
 - **The mouse** belongs to the windows as long as one is open that wants it. Hold the right button beside them to look around with
   BlurAdvancedCamera.
-- **With others in a local network,** only you see your windows and your live dashboard. Nobody else needs the plugin.
-- **Online:** in an online session scripts pause, and their windows go away as long as it lasts.
+- **With others in a local network,** whoever sits in your car or stands beside it sees its live dashboard, if he has BlurCef, too, and
+  you see his. There is nothing to set up. Only the pictures go from PC to PC, no page and no script, and only while somebody looks:
+  about 340 KB per second for a busy dashboard, 3 % of what an ordinary network cable carries. `Together=0` in `BlurCef.ini` switches it
+  off. Your windows are only yours. To race with you, nobody needs the plugin.
+- **Online,** nothing of yours goes to the others. In an online session scripts pause, and their windows go away as long as it lasts.
 
 ## If something is wrong
 
@@ -108,7 +113,11 @@ second race, and after a visit to the desktop; the dashboard of an add-on car wi
 one of its displays and turning its knobs; a page made with Vue; panel and dashboard in a race over the local network, alone. The panel
 cost about two pictures per second out of thirty on that PC.
 
-Not tried yet: a race with others in a network, split screen, and the AMAX online mod. If you try one of these, please
+On 27 December 2026, with two copies of the game in a network of their own on one PC: the dashboard of one player's car on the other's
+screen, as a passenger, at its wheel, and while its owner drove another car; into a second race. The sending PC spent 5 % of one
+processor core on it, the other one 2 %.
+
+Not tried yet: the same with two real PCs, split screen, and the AMAX online mod. If you try one of these, please
 [say how it went](https://github.com/C6G3/BlurCEF/issues).
 
 ## Thanks

@@ -11,14 +11,14 @@
 namespace blurcef {
 
 /// Goes up when something in here changes, so that no new plugin works with an old browser.
-inline constexpr std::uint32_t kProtocol = 2;
+inline constexpr std::uint32_t kProtocol = 3;
 
 enum class Message : std::uint32_t {
     // The game says:
     Open = 1, ///< a page appears, or one that is there gets another size: OpenPage, its address, a zero, and the name of the shared memory
     Close,    ///< a page is gone
     Rate,     ///< a page needs so many pictures per second (uint32). 0: nobody sees it
-    Car,      ///< CarNow, for all pages
+    Car,      ///< CarNow: the numbers of its own car for a page on a screen, or those of the player's car for all windows (kAllPages)
     Tell,     ///< a page, or all of them (kAllPages), shall hear something: a name, a zero, and JSON
     File,     ///< the answer to Ask, with the same number: the content of the file
     NoFile,   ///< ... or there is none
@@ -60,7 +60,7 @@ struct OpenPage {
 };
 static_assert(sizeof(OpenPage) == 24);
 
-/// The numbers of the player's car.
+/// The numbers of a car.
 struct CarNow {
     double time;             ///< seconds that have passed in the game: fewer in slow motion, none while it pauses
     std::uint32_t car;       ///< which car it is

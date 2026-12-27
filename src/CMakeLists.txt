@@ -15,11 +15,14 @@ add_library(blur_cef STATIC
     Screen.cpp
     Settings.cpp
     SharedBoard.cpp
+    Stream.cpp
+    Tiles.cpp
     Windows.cpp)
-target_link_libraries(blur_cef PUBLIC project_options minhook user32 gdi32)
+target_link_libraries(blur_cef PUBLIC project_options minhook user32 gdi32 ws2_32)
 
 add_library(BlurCef MODULE Plugin.cpp plugin.rc)
 target_link_libraries(BlurCef PRIVATE blur_cef)
 configure_file(version.h.in version.h @ONLY)
 target_include_directories(BlurCef PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+set_source_files_properties(plugin.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/BlurCef.ini")
 set_target_properties(BlurCef PROPERTIES SUFFIX ".asi")

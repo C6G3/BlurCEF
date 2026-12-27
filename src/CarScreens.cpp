@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <format>
+#include <stdexcept>
 
 namespace blurcef {
 namespace {
@@ -15,6 +16,11 @@ namespace {
 using namespace std::chrono_literals;
 
 constexpr float kInside = 1.6f; ///< metres from the middle of the car: whoever looks from there sits in it
+constexpr float kBeside = 4;    ///< ... and from there one can still look into it
+constexpr std::uint32_t kFromBeside = 6; ///< pictures per second are enough there
+constexpr std::uint16_t kPort = 20106; ///< for UDP. BlurAddOns has the one before
+
+ScreenLook lookOf(const ScreenSetup& setup) { return {setup.texture, static_cast<std::uint16_t>(setup.width), static_cast<std::uint16_t>(setup.height), setup.brightness}; }
 
 CarNow numbersOf(const CarData& car, double time)
 {
@@ -82,7 +88,11 @@ void CarScreens::onTexture(blur::Texture& texture)
     const std::lock_guard lock(m_mutex);
     readCars();
     const auto wanted = std::ranges::find(m_wanted, texture.name.get(), [](const Wanted& one) { return std::string_view(one.setup.texture); });
-    if (wanted == m_wanted.end() || !m_browser.isInstalled())
+    if (wanted == m_wanted.end()) {
+        takeOverForOthers(texture);
+        return;
+    }
+    if (!m_browser.isInstalled())
         return;
     const ScreenSetup& setup = wanted->setup;
     auto live = std::ranges::find_if(m_live, [&](const Live& one) { return one.car == wanted->car && one.setup.texture == setup.texture; });
@@ -108,6 +118,35 @@ void CarScreens::onTexture(blur::Texture& texture)
     m_scripts.tell(m_live.back().forScripts(), "", "null");
 }
 
+/// It may belong to the car of somebody else. From now on it shows what his PC sends, and until then it looks as it did.
+void CarScreens::takeOverForOthers(blur::Texture& texture)
+{
+    constexpr std::size_t kMost = 8;
+    for (const ShownCar& car : m_shown) {
+        const auto look = std::ranges::find(car.screens, texture.name.get(), [](const ScreenLook& one) { return std::string_view(one.texture); });
+        if (look == car.screens.end() || std::ranges::find(m_wanted, car.car, &Wanted::car) != m_wanted.end()) // that car is here with its own pages
+            continue;
+        const auto place = static_cast<std::size_t>(look - car.screens.begin());
+        auto theirs = std::ranges::find_if(m_theirs, [&](const Theirs& one) { return one.car == car.car && one.place == place && one.screen.hasSize(look->width, look->height); });
+        const bool isNew = theirs == m_theirs.end();
+        if (isNew) {
+            while (m_theirs.size() >= kMost) {
+                forgetGlow(m_theirs.front().screen.picture());
+                m_theirs.pop_front();
+            }
+            theirs = m_theirs.insert(m_theirs.end(), {car.car, place, Screen(look->width, look->height)});
+        }
+        if (theirs->screen.takeOver(texture)) {
+            setGlow(theirs->screen.picture(), look->brightness);
+            if (isNew)
+                info("LAN: \"{}\" of car {} shows what the PC of its player sends, {} x {}.", look->texture, car.car, look->width, look->height);
+        } else {
+            m_theirs.erase(theirs);
+        }
+        return;
+    }
+}
+
 void CarScreens::setRate(Live& live, std::uint32_t rate)
 {
     live.rate = rate;
@@ -116,7 +155,7 @@ void CarScreens::setRate(Live& live, std::uint32_t rate)
 
 void CarScreens::update()
 {
-    if (!m_isGlowing && !m_live.empty())
+    if (!m_isGlowing && !(m_live.empty() && m_theirs.empty()))
         m_isGlowing = keepGlowing();
     for (Live& live : m_live)
         m_browser.update(live.page, [&](const std::uint32_t* pixels, const RECT& changed) { return live.screen.show(pixels, changed); });
@@ -152,23 +191,33 @@ void CarScreens::onCameras(const blur::Cameras& cameras, float seconds, std::uin
     const auto began = Clock::now();
     m_player = car.car;
     const std::uint32_t pace = m_pace.next();
-    const bool isInside = feed->shown != nullptr && length(feed->shown->position - vehicle->drawn->frame.place) < kInside;
-    bool isSeen = false;
-    std::uint32_t fastest = windowRate;
+    const Vec3 eye = feed->shown != nullptr ? feed->shown->position : Vec3{};
+    const bool isInside = feed->shown != nullptr && length(eye - vehicle->drawn->frame.place) < kInside;
+    // Somebody else may look at the player's car while he sits in another one. Then its pages go on, with its own numbers.
+    const Watched watched = watchedByOthers();
+    const bool isElsewhere = watched.vehicle != nullptr && watched.vehicle != vehicle;
+    const CarData other = isElsewhere ? m_watchedInstruments.read(*watched.vehicle, passed) : CarData{};
+    const auto isTime = [&](Clock::time_point last, std::uint32_t perSecond) { return perSecond > 0 && began - last >= std::chrono::duration<double>(0.9 / perSecond); };
+    bool isSeen = feed->shown != nullptr && lookAtOthers(eye);
     for (Live& live : m_live) {
-        const bool isHis = live.car == car.car;
+        const bool isHis = live.car == car.car, isWatched = watched.vehicle != nullptr && live.car == watched.vehicle->number;
         // From outside one hardly sees a dashboard.
-        const std::uint32_t wanted = isHis ? std::min({live.setup.perSecond, pace, isInside ? 60u : 10u}) : 0;
+        const std::uint32_t forHim = isHis ? (isInside ? 60 : 10) : 0, forOthers = isWatched ? watched.perSecond : 0;
+        const std::uint32_t wanted = std::min({live.setup.perSecond, pace, std::max(forHim, forOthers)});
         if (Pace::isWorthIt(live.rate, wanted) || (wanted == live.setup.perSecond && live.rate != wanted))
             setRate(live, wanted);
-        if (isHis)
-            live.used = began;
-        isSeen = isSeen || isHis;
-        fastest = std::max(fastest, live.rate);
+        if (wanted == 0)
+            continue;
+        live.used = began;
+        isSeen = true;
+        if (isTime(live.told, live.rate)) {
+            live.told = began;
+            m_browser.tell(live.page, numbersOf(isHis ? car : other, m_time));
+        }
     }
-    if (fastest > 0 && began - m_told >= std::chrono::duration<double>(0.9 / fastest)) {
+    if (isTime(m_told, windowRate)) {
         m_told = began;
-        m_browser.tell(numbersOf(car, m_time));
+        m_browser.tell(kAllPages, numbersOf(car, m_time));
     }
     if (!isSeen)
         return;
@@ -182,6 +231,115 @@ void CarScreens::onCameras(const blur::Cameras& cameras, float seconds, std::uin
         m_pictures = 0;
         m_spent = 0;
     }
+}
+
+// With others in a local network ------------------------------------------------------------------------
+
+/// The car of a player here that somebody else looks at just now.
+CarScreens::Watched CarScreens::watchedByOthers() const
+{
+    Watched watched;
+    std::uint8_t whose = 0;
+    if (m_stream != nullptr)
+        for (const std::uint8_t player : m_here)
+            if (const std::uint32_t perSecond = m_stream->wantedOf(player); perSecond > watched.perSecond) {
+                watched.perSecond = perSecond;
+                whose = player;
+            }
+    if (watched.perSecond > 0)
+        blur::forEachPlayersCar([&](const blur::Vehicle& vehicle, std::uint8_t player) {
+            if (player == whose)
+                watched.vehicle = &vehicle;
+        });
+    return watched;
+}
+
+/// Asks for the pictures of the car next to the camera, when it is one of theirs, and shows what has come. Returns whether there is such a car.
+bool CarScreens::lookAtOthers(const Vec3& eye)
+{
+    if (m_stream == nullptr || m_theirs.empty())
+        return false;
+    float nearest = kBeside;
+    std::uint32_t car = 0;
+    std::uint8_t owner = 0;
+    blur::forEachPlayersCar([&](const blur::Vehicle& vehicle, std::uint8_t player) {
+        const float away = length(eye - vehicle.drawn->frame.place);
+        if (away >= nearest || std::ranges::find(m_theirs, vehicle.number, &Theirs::car) == m_theirs.end())
+            return;
+        nearest = away;
+        car = vehicle.number;
+        owner = player;
+    });
+    if (car == 0)
+        return false;
+    m_stream->watch(owner, car, nearest < kInside ? Stream::kMostPerSecond : kFromBeside);
+    for (Theirs& theirs : m_theirs)
+        if (theirs.car == car)
+            m_stream->show(car, theirs.place, [&](const std::uint32_t* pixels, const std::vector<RECT>& changed) { return theirs.screen.show(pixels, changed); });
+    return true;
+}
+
+void CarScreens::onNetwork()
+{
+    const auto now = Clock::now();
+    if (now - m_met < 250ms)
+        return;
+    m_met = now;
+    const std::lock_guard lock(m_mutex);
+    if (const blur::NetSession* session = blur::sessionInLan())
+        meetOthers(*session);
+    else
+        leaveOthers();
+}
+
+void CarScreens::meetOthers(const blur::NetSession& session)
+{
+    if (!std::exchange(m_isAsked, true) && m_isTogether()) {
+        try {
+            m_stream = std::make_unique<Stream>(Address{{}, kPort}, [this](std::uint32_t page, std::uint32_t& known, const auto& look) { return m_browser.look(page, known, look); });
+        } catch (const std::runtime_error& error) {
+            warning("LAN: {}. The screens of the players' cars stand still for each other.", error.what());
+        }
+    }
+    if (m_stream == nullptr)
+        return;
+    readCars();
+    m_here.clear();
+    std::vector<Address> others;
+    std::vector<ShownCar> ours;
+    blur::forEachPlayer(session, [&](const blur::NetPlayer& player) {
+        if (player.controller == blur::NetPlayer::kAway) {
+            for (const blur::NetPlayer::Place& place : player.places)
+                if (place.ip != decltype(place.ip){})
+                    others.push_back({place.ip, kPort});
+            return;
+        }
+        m_here.push_back(player.number);
+        ShownCar& car = ours.emplace_back(ShownCar{.player = player.number, .car = player.car});
+        for (const Wanted& wanted : m_wanted) {
+            const ScreenLook look = lookOf(wanted.setup);
+            if (wanted.car != player.car || !m_browser.isInstalled() || !Stream::canSend(look) || car.screens.size() >= Stream::kMostScreens)
+                continue;
+            const auto live = std::ranges::find_if(m_live, [&](const Live& one) { return one.car == wanted.car && one.setup.texture == wanted.setup.texture; });
+            car.screens.push_back(look);
+            car.pages.push_back(live != m_live.end() ? live->page : 0);
+        }
+    });
+    m_stream->update(std::move(others), std::move(ours));
+    m_shown = m_stream->theirs();
+}
+
+void CarScreens::leaveOthers()
+{
+    m_isAsked = false;
+    if (m_stream == nullptr)
+        return;
+    m_stream.reset();
+    m_here.clear();
+    m_shown.clear();
+    for (const Theirs& theirs : m_theirs)
+        forgetGlow(theirs.screen.picture());
+    m_theirs.clear();
 }
 
 std::vector<ScreenOfCar> CarScreens::all()
