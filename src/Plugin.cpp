@@ -8,6 +8,7 @@
 #include "Guard.hpp"
 #include "Hook.hpp"
 #include "Log.hpp"
+#include "RaceMap.hpp"
 #include "Scripts.hpp"
 #include "Settings.hpp"
 #include "Windows.hpp"
@@ -64,7 +65,8 @@ public:
           windows(browser, [this](std::uint32_t window, bool isShown) { scripts.tell({.page = window}, " shown", isShown ? "true" : "false"); }), gameWindow(windows),
           screens(browser, scripts, [folder] {
               return blurcef::isTogetherIn(fileIn(folder, "BlurCef.ini").value_or(""), [](const std::string& problem) { blurcef::warning("BlurCef.ini: {}.", problem); });
-          })
+          }),
+          map(browser)
     {
     }
 
@@ -90,6 +92,7 @@ public:
     blurcef::Windows windows;
     blurcef::GameWindow gameWindow;
     blurcef::CarScreens screens;
+    blurcef::RaceMap map;
 };
 Plugin* g_plugin = nullptr;
 
@@ -118,6 +121,7 @@ void __cdecl onReadTexture(void* stream, blur::Texture* texture)
 void __fastcall onShowCameras(blur::Cameras* cameras, void* unused, float seconds)
 {
     g_showCameras(cameras, unused, seconds);
+    carefully("The map", [&] { g_plugin->map.update(); });
     carefully("The picture", [&] { g_plugin->screens.onCameras(*cameras, seconds, g_plugin->windows.rate()); });
 }
 

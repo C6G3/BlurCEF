@@ -29,6 +29,14 @@ pages remember, and ends as well.
   `Glow=` in the ini says it for the whole screen (`browser/Shade.hpp`).
 - **The colours.** The game shows what glows about 1.55 times as bright as it is, up to white. The browser half makes up for that.
 
+## The map of a race
+
+The game draws the map in the corner of the screen from flat shapes, one file for each city (`Ui\Data\ipf\MiniMap\..._game.ipf`). When a race
+begins, the plugin reads this file with the game's own functions (`src/game/Files.hpp`), so it also finds that of a mod. It takes the road of the
+route out of it, which consists of some hundred pieces side by side (`src/Map.cpp`), and puts it where it is in the world: the game knows for each
+city which part of it the map shows. Every page gets that once for each race, `BlurCef.on("map", ...)`, 10 to 70 KB. Where the car is and where it
+points comes with its other numbers.
+
 ## For the others in a local network
 
 Other players see an add-on car without having it: BlurAddOns gives them its 3D model and its sounds, but no page and no script, because

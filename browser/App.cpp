@@ -117,7 +117,7 @@ private:
 /// The names of the numbers in a page, in the order in which messageAbout() writes them down.
 constexpr std::array kNumbers{"speed", "revs", "revLimit", "gear", "throttle", "brake", "steering"};
 constexpr std::array kSwitches{"engine", "lights", "highBeam", "handbrake", "onGround"};
-constexpr int kFirstOfG = 9, kFirstSwitch = 12;
+constexpr int kFirstOfG = 9, kFirstSwitch = 12, kFirstOfPlace = 17, kHeading = 20;
 
 } // namespace
 
@@ -186,10 +186,15 @@ bool App::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser, CefRefPtr<CefF
         car->SetValue("car", CefV8Value::CreateDouble(list->GetDouble(static_cast<size_t>(place++))), V8_PROPERTY_ATTRIBUTE_NONE);
         for (const char* name : kNumbers)
             car->SetValue(name, CefV8Value::CreateDouble(list->GetDouble(static_cast<size_t>(place++))), V8_PROPERTY_ATTRIBUTE_NONE);
-        CefRefPtr<CefV8Value> g = CefV8Value::CreateArray(3);
-        for (int i = 0; i < 3; ++i)
-            g->SetValue(i, CefV8Value::CreateDouble(list->GetDouble(static_cast<size_t>(kFirstOfG + i))));
-        car->SetValue("g", g, V8_PROPERTY_ATTRIBUTE_NONE);
+        const auto three = [&](const char* name, int from) {
+            CefRefPtr<CefV8Value> values = CefV8Value::CreateArray(3);
+            for (int i = 0; i < 3; ++i)
+                values->SetValue(i, CefV8Value::CreateDouble(list->GetDouble(static_cast<size_t>(from + i))));
+            car->SetValue(name, values, V8_PROPERTY_ATTRIBUTE_NONE);
+        };
+        three("g", kFirstOfG);
+        three("place", kFirstOfPlace);
+        car->SetValue("heading", CefV8Value::CreateDouble(list->GetDouble(kHeading)), V8_PROPERTY_ATTRIBUTE_NONE);
         place = kFirstSwitch;
         for (const char* name : kSwitches)
             car->SetValue(name, CefV8Value::CreateBool(list->GetDouble(static_cast<size_t>(place++)) != 0), V8_PROPERTY_ATTRIBUTE_NONE);
@@ -209,7 +214,8 @@ CefRefPtr<CefProcessMessage> messageAbout(const CarNow& car)
     size_t place = 0;
     for (const double value : {car.time, double{static_cast<double>(car.car)}, double{car.speed}, double{car.revs}, double{car.revLimit}, static_cast<double>(car.gear), double{car.throttle},
                                double{car.brake}, double{car.steering}, double{car.right}, double{car.up}, double{car.ahead}, static_cast<double>(car.engine),
-                               static_cast<double>(car.lights), static_cast<double>(car.highBeam), static_cast<double>(car.handbrake), static_cast<double>(car.onGround)})
+                               static_cast<double>(car.lights), static_cast<double>(car.highBeam), static_cast<double>(car.handbrake), static_cast<double>(car.onGround), double{car.x},
+                               double{car.y}, double{car.z}, double{car.heading}})
         list->SetDouble(place++, value);
     return message;
 }

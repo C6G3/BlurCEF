@@ -41,6 +41,16 @@ inline constexpr std::uintptr_t kDeviceInDisplay = 0xC60;
 inline constexpr std::uintptr_t kGame = 0x011AA04C;
 inline constexpr std::uintptr_t kSpeedInGame = 0xCB0;
 
+/// Here stands what opens the game's files (Files.hpp), and this reads from one that is open (file in ECX, where to, how many bytes) and says
+/// whether it had so many.
+inline constexpr std::uintptr_t kFiles = 0x011364FC;
+inline constexpr std::uintptr_t kReadFile = 0x00402F50;
+
+/// Here stands where the list of all routes is, pointers to their records, and how many there are; and the number of the chosen one in the rules.
+inline constexpr std::uintptr_t kRoutes = 0x011B48F4;
+inline constexpr std::uintptr_t kRouteCount = 0x011B48FC;
+inline constexpr std::uintptr_t kRouteInRules = 0x6C;
+
 /// The rules of a race, with its grid; and the network: whether it runs, its session, and its halves for races and for parties.
 inline constexpr std::uintptr_t kRules = 0x0111EDBC;
 inline constexpr std::uintptr_t kNetRunning = 0x011B4528;

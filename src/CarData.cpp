@@ -22,6 +22,7 @@ CarData Instruments::read(const blur::Vehicle& vehicle, float seconds)
         m_acceleration = m_acceleration + (now - m_acceleration) * share;
         m_velocity = drawn.velocity;
     }
+    const Vec3& forward = drawn.frame.axes.forward;
     return {.car = vehicle.number,
             .speed = drawn.speed,
             .revs = drawn.revs,
@@ -35,7 +36,9 @@ CarData Instruments::read(const blur::Vehicle& vehicle, float seconds)
             .isEngineOn = drawn.revs > 0,
             .hasLights = drawn.hasLowBeam,
             .hasHighBeam = drawn.hasHighBeam,
-            .acceleration = m_acceleration};
+            .acceleration = m_acceleration,
+            .place = drawn.frame.place,
+            .heading = std::atan2(forward.x, forward.z) / kRadians};
 }
 
 } // namespace blurcef

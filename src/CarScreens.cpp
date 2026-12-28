@@ -40,7 +40,11 @@ CarNow numbersOf(const CarData& car, double time)
             .lights = car.hasLights,
             .highBeam = car.hasHighBeam,
             .handbrake = car.isHandbrakeOn,
-            .onGround = car.isOnTheGround};
+            .onGround = car.isOnTheGround,
+            .x = car.place.x,
+            .y = car.place.y,
+            .z = car.place.z,
+            .heading = car.heading};
 }
 
 bool isSame(const std::string& a, const std::string& b)

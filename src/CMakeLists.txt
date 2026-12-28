@@ -10,8 +10,10 @@ add_library(blur_cef STATIC
     Glow.cpp
     Guard.cpp
     Log.cpp
+    Map.cpp
     Pipe.cpp
     Pointer.cpp
+    RaceMap.cpp
     Screen.cpp
     Settings.cpp
     SharedBoard.cpp

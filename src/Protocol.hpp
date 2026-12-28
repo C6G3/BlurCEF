@@ -11,7 +11,7 @@
 namespace blurcef {
 
 /// Goes up when something in here changes, so that no new plugin works with an old browser.
-inline constexpr std::uint32_t kProtocol = 3;
+inline constexpr std::uint32_t kProtocol = 4;
 
 enum class Message : std::uint32_t {
     // The game says:
@@ -71,9 +71,10 @@ struct CarNow {
     float steering;          ///< -1 to 1
     float right, up, ahead;  ///< how hard it speeds up, in g
     std::uint32_t engine, lights, highBeam, handbrake, onGround; ///< 0 or 1
-    std::uint32_t unused;
+    float x, y, z;           ///< where it is in the world, in metres
+    float heading;           ///< where its front points, in degrees: 0 is towards z, which is up on the map, and 90 towards x
 };
-static_assert(sizeof(CarNow) == 80 && offsetof(CarNow, car) == 8);
+static_assert(sizeof(CarNow) == 88 && offsetof(CarNow, car) == 8);
 
 /// What is held while the mouse or a key is used. The same bits as in the browser (cef_event_flags_t).
 enum Held : std::uint32_t {

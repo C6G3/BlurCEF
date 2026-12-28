@@ -21,6 +21,8 @@ struct CarData {
     bool hasHighBeam = false;
     /// How hard the car speeds up, in g: to the right, up, forward.
     Vec3 acceleration;
+    Vec3 place;
+    float heading = 0; ///< degrees: 0 is towards z, 90 towards x
 };
 
 /// Reads the numbers of a car, picture by picture.

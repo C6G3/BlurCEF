@@ -57,6 +57,8 @@ public:
     void tell(std::uint32_t page, const CarNow& car);
     /// `value` is JSON. A page that isn't there yet hears it later.
     void tell(std::uint32_t page, const std::string& name, const std::string& value);
+    /// The same for all pages, also for those that are opened later.
+    void tellAll(const std::string& name, const std::string& value);
     void use(std::uint32_t page, const MouseNow& mouse);
     void use(std::uint32_t page, const KeyNow& key);
     void setFocus(std::uint32_t page, bool hasFocus);
@@ -87,6 +89,7 @@ private:
     };
 
     void send(Order order);
+    void introduce(std::uint32_t page, const Opening& opening, std::deque<Order>& orders) const;
     std::vector<std::uint32_t> pages();
     void run();
     bool start(const std::wstring& pipe);
@@ -105,6 +108,7 @@ private:
     std::condition_variable m_hasWork;
     std::uint32_t m_count = 0;
     std::map<std::uint32_t, Opening> m_openings; ///< all pages there are. A new browser hears about them first
+    std::map<std::string, std::string> m_known;  ///< the newest that all pages have been told
     std::deque<Order> m_orders;
     bool m_isReady = false, m_isOver = false;
     std::map<std::pair<std::uint32_t, std::string>, std::size_t> m_asked; ///< the files of the pages, and what they were like

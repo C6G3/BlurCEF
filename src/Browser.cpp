@@ -71,7 +71,7 @@ std::uint32_t Browser::open(const std::string& address, const OpenPage& about)
         page = ++m_count;
         m_openings.emplace(page, opening);
         if (m_isReady) // otherwise it hears about all pages as soon as it is
-            m_orders.push_back(opening.order(page));
+            introduce(page, opening, m_orders);
     }
     {
         const std::lock_guard lock(m_picturesMutex);
@@ -139,6 +139,25 @@ void Browser::setRate(std::uint32_t page, std::uint32_t perSecond)
 void Browser::tell(std::uint32_t page, const CarNow& car) { send({Message::Car, page, bytesOf(car)}); }
 
 void Browser::tell(std::uint32_t page, const std::string& name, const std::string& value) { send({Message::Tell, page, name + '\0' + value}); }
+
+void Browser::tellAll(const std::string& name, const std::string& value)
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_known.insert_or_assign(name, value);
+        if (!m_isReady) // introduce() says it then
+            return;
+    }
+    tell(kAllPages, name, value);
+}
+
+/// A new page, and what all the others know already.
+void Browser::introduce(std::uint32_t page, const Opening& opening, std::deque<Order>& orders) const
+{
+    orders.push_back(opening.order(page));
+    for (const auto& [name, value] : m_known)
+        orders.push_back({Message::Tell, page, name + '\0' + value});
+}
 
 void Browser::use(std::uint32_t page, const MouseNow& mouse) { send({Message::Mouse, page, bytesOf(mouse)}); }
 
@@ -355,7 +374,7 @@ void Browser::hear(Pipe& pipe, const Head& head, const std::string& content)
         const std::lock_guard lock(m_mutex);
         std::deque<Order> orders;
         for (const auto& [page, opening] : m_openings)
-            orders.push_back(opening.order(page));
+            introduce(page, opening, orders);
         std::ranges::move(m_orders, std::back_inserter(orders)); // what was said to these pages meanwhile
         m_orders = std::move(orders);
         m_isReady = true;
