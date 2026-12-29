@@ -77,6 +77,44 @@ Vue, React, three.js and the like work as well: put them beside your page as fil
 Everything there is, with examples, is in the reference of BlurScriptHook:
 [Web pages](https://c6g3.github.io/BlurScriptHook/#helpers). `panel.lua` and the folder `panel` are a larger example.
 
+## Live dials in a car of your own
+
+A new car for [BlurAddOns](https://github.com/C6G3/BlurAddOns) needs three things for them.
+
+**In its 3D model: one picture for all dials and displays**, with nothing else on it, and with a name that no other car uses. They are drawn
+with `veh_Neon_c_g_h`, the game's own material for dials and licence plates. The plugin puts the page in the place of this picture;
+whoever hasn't got the plugin sees the picture itself.
+[How to set that up in Blender](https://github.com/C6G3/Blender-Blur-Import-export/blob/main/BLUR_MATERIALS.md#how-dials-and-screens-work).
+
+**In its folder: `BlurCef.ini`**, which says what shows which page.
+
+```ini
+[Screen Dashboard]
+; the picture in the 3D model, by its name in there
+Texture=mycar_dials
+; the page, a file in the folder BlurCef next to this one
+Page=dash.html
+; how many pixels the page has, and how many pictures per second (60 at most)
+Size=1024 1024
+Rate=30
+; when it glows. engine: while the engine runs. lights: while the car's lights are on. always: whatever happens
+Glow=engine
+```
+
+**And the page, `BlurCef\dash.html`.** The car shows it just as it showed the picture, so each dial belongs where it was on the picture.
+
+```html
+<body style="margin: 0; background: black; color: white; font: 90px sans-serif">
+    <div id="speed" style="position: absolute; left: 120px; top: 200px"></div>
+    <script>
+        BlurCef.on("car", car => document.getElementById("speed").textContent = Math.round(car.speed * 3.6) + " km/h");
+    </script>
+</body>
+```
+
+A printed dial has lamps behind it and glows with the car's lights: write `data-glow="lights"` into its element. With a line `Script=dash.lua`
+the page can talk with a script in the car's folder `lua`, for buttons and for what only a script knows. That needs BlurScriptHook.
+
 ## Good to know
 
 - **The browser is a program of its own**, `BlurCef.exe`. It starts with the first page, needs about 150 MB of memory, and ends with
