@@ -14,12 +14,12 @@ while it is open; F9 or the cross closes it. It is made with HTML, and it is the
 ![The panel is pulled aside, and its buttons open the doors and the engine lid](docs/panel.webp)
 
 **Live dashboards.** New cars can bring a page for their dials and displays: speed, revs, gear, sprint times, a map of the roads around
-you, whatever its maker has thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on. In a race over
+you, the song that plays with its cover, whatever its maker has thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on. In a race over
 your own network, whoever sits in the car with you sees them as well.
 
 | | |
 | --- | --- |
-| [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) 0.11 or newer | is needed for the panel and all other windows |
+| [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) 0.11 or newer | is needed for the panel and all other windows, and 0.16 or newer for songs in a dashboard |
 | [BlurTriggers](https://github.com/C6G3/BlurTriggers) | opens doors and lids, also for the panel. With it one can click on a display, or turn a knob on the dashboard |
 | [BlurAddOns](https://github.com/C6G3/BlurAddOns) 0.11 or newer | is needed for new cars, and so for live dashboards |
 | [BlurAdvancedCamera](https://github.com/C6G3/BlurAdvancedCamera) | puts you in the driver's seat, where one sees them best |
