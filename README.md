@@ -14,7 +14,7 @@ while it is open; F9 or the cross closes it. It is made with HTML, and it is the
 ![The panel is pulled aside, and its buttons open the doors and the engine lid](docs/panel.webp)
 
 **Live dashboards.** New cars can bring a page for their dials and displays: speed, revs, gear, sprint times, a map of the roads around
-you, the song that plays with its cover, whatever its maker has thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on. In a race over
+you, the song that plays, whatever its maker has thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on. In a race over
 your own network, whoever sits in the car with you sees them as well.
 
 | | |
