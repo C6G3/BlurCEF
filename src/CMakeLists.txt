@@ -5,12 +5,14 @@ add_library(blur_cef STATIC
     CarData.cpp
     CarScreens.cpp
     Direct3d.cpp
+    Electrics.cpp
     GameCheck.cpp
     GameWindow.cpp
     Glow.cpp
     Guard.cpp
     Log.cpp
     Map.cpp
+    PageFiles.cpp
     Pipe.cpp
     Pointer.cpp
     RaceMap.cpp

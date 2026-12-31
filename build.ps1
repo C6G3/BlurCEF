@@ -1,4 +1,4 @@
-# Builds the plugin and puts everything the game needs into the folder dist: the plugin, the browser that draws the pages, the panel,
+# Builds the plugin and puts everything the game needs into the folder dist: the plugin, the browser that draws the pages, the window test_html_menu,
 # and the ASI loader that loads it all.
 #
 #   .\build.ps1           only build. The first time it downloads 130 MB: the Chromium Embedded Framework
@@ -74,9 +74,9 @@ if ($Test) {
         & "$tests\windows_test.exe" $browser $pages "$build\windows.raw"
         $failed = $LASTEXITCODE
     }
-    foreach ($test in "stream_test", "map_test") {
+    foreach ($program in "files_test", "stream_test", "map_test") { # ($test would be the switch -Test)
         if ($failed -eq 0) {
-            & "$tests\$test.exe"
+            & "$tests\$program.exe"
             $failed = $LASTEXITCODE
         }
     }

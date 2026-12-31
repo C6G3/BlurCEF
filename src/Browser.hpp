@@ -52,6 +52,7 @@ public:
     /// The same page in another size. Its next picture is a whole one.
     bool resize(std::uint32_t page, const OpenPage& about);
     void close(std::uint32_t page);
+    bool isOpen(std::uint32_t page);
     void setRate(std::uint32_t page, std::uint32_t perSecond);
     /// The numbers of its car, for a page on a screen; or those of the player's car, for all windows: kAllPages.
     void tell(std::uint32_t page, const CarNow& car);

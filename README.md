@@ -1,172 +1,153 @@
 # BlurCef
 
-Web pages inside Blur (2010, PC): live dials and displays on the dashboard of your car, and windows over the game that you click
-with the mouse. No file of the game is changed.
+BlurCef is a plugin for Blur (2010, PC). It shows web pages in the game: on the dashboard of your car, and in windows above the game that you click with
+the mouse. It does not change the files of the game.
 
-![Driving through Tokyo at night: speed, revs, gear and sprint time are live on the dashboard](docs/dashboard.webp)
+![The dashboard of a car: the speed, the gear and the song change while the car drives](docs/dashboard.webp)
 
-## In the game
+These words have a special meaning in the guides:
 
-**The panel.** Press **F9** in a race: a window appears, and with it a pointer. Its buttons open the doors, the bonnet and the boot
-of your car, its sliders set the gravity and how fast time goes, and it hands you power-ups. Drag it by its title. You can drive on
-while it is open; F9 or the cross closes it. It is made with HTML, and it is there to show what one can do.
-
-![The panel is pulled aside, and its buttons open the doors and the engine lid](docs/panel.webp)
-
-**Live dashboards.** New cars can bring a page for their dials and displays: speed, revs, gear, sprint times, a map of the roads around
-you, the song that plays, whatever its maker has thought of, as it is at this moment. The displays glow while the engine runs, the printed dials while the lights are on. In a race over
-your own network, whoever sits in the car with you sees them as well.
-
-| | |
+| Word | Meaning |
 | --- | --- |
-| [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) 0.11 or newer | is needed for the panel and all other windows, and 0.16 or newer for songs in a dashboard |
-| [BlurTriggers](https://github.com/C6G3/BlurTriggers) | opens doors and lids, also for the panel. With it one can click on a display, or turn a knob on the dashboard |
-| [BlurAddOns](https://github.com/C6G3/BlurAddOns) 0.11 or newer | is needed for new cars, and so for live dashboards |
-| [BlurAdvancedCamera](https://github.com/C6G3/BlurAdvancedCamera) | puts you in the driver's seat, where one sees them best |
+| **page** | An HTML file with its styles, scripts and pictures. |
+| **display** | A part of a car, for example a screen in the dashboard, that shows a page. |
+| **add-on** | A folder, or one `.pak` file, with new items for the game, for example a new car. See [BlurAddOns](https://github.com/C6G3/BlurAddOns). |
+| `[game folder]` | The folder that contains `Blur.exe`. |
 
-## Install
+## What the plugin does
 
-1. Close Blur and unpack the zip into `[game folder]`, the folder where `Blur.exe` is. If Windows asks whether to replace
-   `dinput8.dll`, say yes.
-2. Start the game.
+**Displays in cars.** An add-on car can have a page on its dashboard. The page shows the speed, the engine speed, the gear, a map or the song, at the
+correct time.
 
-That's all. These are there now:
+**Windows.** A Lua script can open a page above the game. Its buttons call functions of the script.
 
-| | |
+**The test window.** Press **F9** during a race. A window with liquid opens, and its buttons float in it. Move the window, and the liquid moves also. If
+you shake the window, the buttons fall out. This window is only a rough test. It shows what is possible.
+
+![The test window: the liquid moves with the window, and the buttons fall out](docs/test_html_menu.webp)
+
+| Button | Function |
 | --- | --- |
-| `[game folder]\dinput8.dll` | the ASI loader, which loads plugins into the game |
-| `[game folder]\scripts\BlurCef.asi` | the plugin |
-| `[game folder]\scripts\BlurCef.ini` | the one setting there is. The plugin writes this file at its first start |
-| `[game folder]\scripts\BlurCef` | the browser that draws the pages, this text and the licences |
-| `[game folder]\scripts\BlurScriptHook\panel.lua`, `panel` | the panel |
+| Slow motion | Sets the speed of the game to 0.35. |
+| Moon | Sets the gravity of the moon. |
+| Nitro | Gives you a nitro. |
+| Doors | Opens the two doors. |
+| Next song | Plays a different song. The music of the game must be on. |
+| ↺ | Puts all buttons back into the window. |
+| ✕ | Closes the window. F9 does the same. |
 
-The download has 150 MB because there is a whole browser in it: Chromium, the one behind Google Chrome. An update is small most of the
-time; its page says so.
+## Which plugins are necessary
 
-**The first page takes up to half a minute**, because Windows looks through the new programs once. After that it takes a second.
+| You want | Necessary |
+| --- | --- |
+| the test window, and all other windows | [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) 0.18 or newer |
+| a dashboard with pages | [BlurAddOns](https://github.com/C6G3/BlurAddOns) 0.17 or newer, and an add-on car |
+| buttons and knobs on the dashboard | [BlurTriggers](https://github.com/C6G3/BlurTriggers) 0.6 or newer |
+| to see the dashboard from the seat of the driver | [BlurAdvancedCamera](https://github.com/C6G3/BlurAdvancedCamera) |
 
-You need version 1.2 of Blur and 64-bit Windows 10 or 11. To take the plugin out again, delete everything called `BlurCef` in
-`[game folder]\scripts`.
+> [!NOTE]
+> The download of [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) contains all five plugins. This is the easiest procedure.
 
-## Windows of your own
+## Install the plugin
 
-A window is a page in HTML and a few lines of Lua. Both lie in the folder of your scripts, `[game folder]\scripts\BlurScriptHook`:
+Version 1.2 of Blur and a 64-bit Windows 10 or 11 are necessary.
 
-```lua
--- hello.lua: F6 opens and closes the window
-local window = cef.open("hello/hello.html", { mouse = true, hidden = true })
-on_key("F6", function() window:toggle() end)
+1. Download the newest `BlurCef-….zip` from the [Releases](https://github.com/C6G3/BlurCEF/releases) page.
+2. Close Blur.
+3. Unzip the file into `[game folder]`.
+4. If Windows shows a message about `winmm.dll`, replace this file.
+5. Start Blur.
 
-function greet(name)
-    return "Hello " .. name .. ", you race against " .. Amax.GetNumVehicles() - 1
-end
-```
+To install a newer version, do the same steps with the full new zip file.
+Versions before 0.4 used the name `dinput8.dll` for `winmm.dll`. If no other mod uses `dinput8.dll`, delete this file.
 
-```html
-<!-- hello\hello.html -->
-<button onclick="ask()">Hello?</button>
-<script>
-    const ask = async () => document.querySelector("button").textContent = await BlurCef.call("greet", "Blur");
-</script>
-```
+| File | Function |
+| --- | --- |
+| `[game folder]\winmm.dll` | Loads plugins into the game. This is the 32-bit version of Ultimate ASI Loader. |
+| `[game folder]\scripts\BlurCef.asi` | The plugin. |
+| `[game folder]\scripts\BlurCef.ini` | Your settings. The plugin makes this file at its first start. |
+| `[game folder]\scripts\BlurCef` | The browser that shows the pages. |
+| `[game folder]\scripts\BlurScriptHook\test_html_menu.lua` and the folder `test_html_menu` | The test window. |
 
-So a page calls the functions of your script, and gets what they return. A script tells the page something with `window:send()`.
-The numbers of your car and the map of the race reach every page by themselves. While the game runs you see each change in a page as soon as you save it.
-Vue, React, three.js and the like work as well: put them beside your page as files, because pages have no internet.
+The download has 150 MB because it contains a full browser: Chromium. Google Chrome uses the same browser.
 
-Everything there is, with examples, is in the reference of BlurScriptHook:
-[Web pages](https://c6g3.github.io/BlurScriptHook/#helpers). `panel.lua` and the folder `panel` are a larger example.
+The first page shows after a maximum of 30 seconds, because Windows examines the browser one time. The subsequent pages show after one second.
 
-## Live dials in a car of your own
+To remove the plugin, delete all files and folders in `[game folder]\scripts` that start with `BlurCef`.
 
-A new car for [BlurAddOns](https://github.com/C6G3/BlurAddOns) needs three things for them.
+## Make your own pages
 
-**In its 3D model: one picture for all dials and displays**, with nothing else on it, and with a name that no other car uses. They are drawn
-with `veh_Neon_c_g_h`, the game's own material for dials and licence plates. The plugin puts the page in the place of this picture;
-whoever hasn't got the plugin sees the picture itself.
-[How to set that up in Blender](https://github.com/C6G3/Blender-Blur-Import-export/blob/main/BLUR_MATERIALS.md#how-dials-and-screens-work).
+| You want to | See |
+| --- | --- |
+| make a window with buttons | [Example 1](docs/MODDING.md#example-1-a-window-with-a-button) |
+| show data of the race | [Example 2](docs/MODDING.md#example-2-send-data-to-the-page) |
+| make a display in your car | [Example 3](docs/MODDING.md#example-3-a-display-that-shows-the-speed) |
+| add buttons to a display | [Example 4](docs/MODDING.md#example-4-a-display-with-buttons) |
+| know all values that a page gets | [What a page can get](docs/MODDING.md#what-a-page-can-get) |
+| find a function | [List of all functions](https://c6g3.github.io/BlurScriptHook/#helpers), groups "Web pages" and "In a web page" |
+| know how the plugin works | [How it works](docs/HOW%20IT%20WORKS.md) |
 
-**In its folder: `BlurCef.ini`**, which says what shows which page.
+## Safety and performance
 
-```ini
-[Screen Dashboard]
-; the picture in the 3D model, by its name in there
-Texture=mycar_dials
-; the page, a file in the folder BlurCef next to this one
-Page=dash.html
-; how many pixels the page has, and how many pictures per second (60 at most)
-Size=1024 1024
-Rate=30
-; when it glows. engine: while the engine runs. lights: while the car's lights are on. always: whatever happens
-Glow=engine
-```
+| Subject | Data |
+| --- | --- |
+| **Internet** | Pages have no internet connection. They read only the files next to them. |
+| **Pages of add-ons** | They cannot call the functions of your own scripts. |
+| **Memory** | The browser uses 150 MB. It starts with the first page, and it stops with the game. A page that you do not see does no work. |
+| **Speed of the game** | The test window makes the game slower by 4 pictures each second, from 33 to 29. This was measured on one PC. |
+| **Keys** | The game gets all keys, but not while you write into a text field. |
 
-**And the page, `BlurCef\dash.html`.** The car shows it just as it showed the picture, so each dial belongs where it was on the picture.
+## With other players
 
-```html
-<body style="margin: 0; background: black; color: white; font: 90px sans-serif">
-    <div id="speed" style="position: absolute; left: 120px; top: 200px"></div>
-    <script>
-        BlurCef.on("car", car => document.getElementById("speed").textContent = Math.round(car.speed * 3.6) + " km/h");
-    </script>
-</body>
-```
+| Where you play | What occurs |
+| --- | --- |
+| local network | A player near your car sees your dashboard, if this player has BlurCef also. Your PC sends only pictures, with a maximum of 340 KB each second. To stop this, set `Together=0` in `BlurCef.ini`. |
+| online | Not possible while plugins are active. See [Online play](#online-play). |
 
-A printed dial has lamps behind it and glows with the car's lights: write `data-glow="lights"` into its element. With a line `Script=dash.lua`
-the page can talk with a script in the car's folder `lua`, for buttons and for what only a script knows. That needs BlurScriptHook.
+## Online play
 
-## Good to know
+You cannot play online while plugins are active. If you select **online** in the multiplayer menu, Blur shows this message:
 
-- **The browser is a program of its own**, `BlurCef.exe`. It starts with the first page, needs about 150 MB of memory, and ends with
-  the game. When a page has nothing to show, or nobody looks at it, it does nothing.
-- **Pages are locked in.** They get no internet, none of your files, no camera and no microphone: only what lies beside them. That
-  also goes for the pages of cars you have downloaded. These can't call the functions of your own scripts either.
-- **Keys:** the game hears them while a window is open, except while you write into a text field.
-- **Pages make no sound.** A script can: `car.sound("click.wav")`, with BlurTriggers.
-- **The mouse** belongs to the windows as long as one is open that wants it. Hold the right button beside them to look around with
-  BlurAdvancedCamera.
-- **With others in a local network,** whoever sits in your car or stands beside it sees its live dashboard, if he has BlurCef, too, and
-  you see his. There is nothing to set up. Only the pictures go from PC to PC, no page and no script, and only while somebody looks:
-  about 340 KB per second for a busy dashboard, 3 % of what an ordinary network cable carries. `Together=0` in `BlurCef.ini` switches it
-  off. Your windows are only yours. To race with you, nobody needs the plugin.
-- **Online,** nothing of yours goes to the others. In an online session scripts pause, and their windows go away as long as it lasts.
+![The message "ASI loader detected" in the menu of Blur](docs/online.jpg)
 
-## If something is wrong
+To play online:
 
-Look into `[game folder]\scripts\BlurCef.log`. The plugin writes it anew whenever the game starts. What goes wrong in a page is in
-there, too, with the line.
+1. Close Blur.
+2. In `[game folder]`, change the name `winmm.dll` to `winmm.dll.bak`. All plugins are then off.
+3. Start Blur.
 
-- **There is no such file:** the plugin wasn't loaded. Take `dinput8.dll` from the zip once more, it belongs next to `Blur.exe`.
-  Blur is a 32-bit game; with a 64-bit `dinput8.dll` nothing happens at all.
-- **"This is not the Blur.exe the plugin was made for":** the game isn't version 1.2. The plugin stays switched off then.
-- **"has no browser in it", "from another version":** unpack the whole zip once more. Security software sometimes removes a part of it.
-- **F9 does nothing:** that needs BlurScriptHook 0.11 or newer. Its console (F8) says what is wrong with a script.
-- **Something else?** [Write it down here](https://github.com/C6G3/BlurCEF/issues), with the log.
+To use the plugins again, close Blur, and remove `.bak` from the name. Single player, split-screen and the local network are always possible.
 
-## What is tested
+## If something is incorrect
 
-In the running game, on 26 December 2026: the panel, with every kind of thing on it (buttons, sliders, a text field, moving and closing
-it), with the mouse and the keyboard, also while driving and with the camera turning, over the menus, through a loading screen into a
-second race, and after a visit to the desktop; the dashboard of an add-on car with both kinds of light, in slow motion too; clicking on
-one of its displays and turning its knobs; a page made with Vue; panel and dashboard in a race over the local network, alone. The panel
-cost about two pictures per second out of thirty on that PC.
+First, open `[game folder]\scripts\BlurCef.log`. The plugin writes this file again each time the game starts. It also contains errors in pages.
 
-On 27 December 2026, with two copies of the game in a network of their own on one PC: the dashboard of one player's car on the other's
-screen, as a passenger, at its wheel, and while its owner drove another car; into a second race. The sending PC spent 5 % of one
-processor core on it, the other one 2 %.
+| What you see | Cause | What you do |
+| --- | --- | --- |
+| There is no log file. | The game did not load the plugin. | Put `winmm.dll` from the zip file next to `Blur.exe` again. Blur is a 32-bit program. A 64-bit `winmm.dll` does not work. |
+| "This is not the Blur.exe the plugin was made for" | Your game does not have version 1.2. | Install version 1.2 of Blur. |
+| "has no browser in it", "from another version" | A part of the plugin is missing. | Unzip the full zip file again. Some antivirus programs delete a file. |
+| F9 does nothing. | BlurScriptHook is missing, or a script has an error. | Press F8, and look at the page **Scripts**. |
+| "There is no song now" | The music of the game is off. | Set the music to on in the options of the game. |
 
-On 28 December 2026: the map of a race in the display of a car, in three races one after the other, on two routes. The maps of all other
-cities were only read, not driven on.
+If this does not help you, [write to us](https://github.com/C6G3/BlurCEF/issues), and add the log file.
 
-Not tried yet: the dashboards of others with two real PCs, split screen, and the AMAX online mod. If you try one of these, please
-[say how it went](https://github.com/C6G3/BlurCEF/issues).
+## Tests
+
+These functions were tested in the game in December 2026:
+
+- all buttons of the test window
+- windows during a race, above menus, and in a second race
+- the dashboard of an add-on car, with buttons and knobs
+- the dashboard of a different player in a local network, with two copies of the game on one PC
+- a page with Vue
+
+These items were not tested: the dashboards of other players with two PCs, and two players on one screen.
 
 ## Thanks
 
-- [Marshall Greenblatt and the others](https://github.com/chromiumembedded/cef) behind the Chromium Embedded Framework, and everybody
-  behind Chromium.
-- [ThirteenAG](https://github.com/ThirteenAG/Ultimate-ASI-Loader) for Ultimate ASI Loader, the `dinput8.dll` in the zip, and
-  [TsudaKageyu](https://github.com/TsudaKageyu/minhook) for MinHook.
+- [Marshall Greenblatt](https://github.com/chromiumembedded/cef) and others made the Chromium Embedded Framework.
+- [ThirteenAG](https://github.com/ThirteenAG/Ultimate-ASI-Loader) made Ultimate ASI Loader, the `winmm.dll` in the zip file.
+- [TsudaKageyu](https://github.com/TsudaKageyu/minhook) made MinHook.
 
-Blur belongs to Activision. This project contains no files of the game. To build the plugin yourself, see
-[docs/BUILDING.md](docs/BUILDING.md).
+Blur is the property of Activision. This project contains no files of the game. To build the plugin, see [docs/BUILDING.md](docs/BUILDING.md).

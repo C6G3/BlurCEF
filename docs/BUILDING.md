@@ -1,43 +1,104 @@
-# Building BlurCef
+# Build BlurCef
 
-You need Visual Studio 2022 with "Desktop development with C++". In PowerShell, in the folder of the project:
+This guide is for developers. A player does not build the plugin: the [Releases](https://github.com/C6G3/BlurCEF/releases) contain all files.
 
+`[game folder]` is the folder that contains `Blur.exe`.
+
+## Build and install
+
+These items are necessary:
+
+- Visual Studio 2022 with **Desktop development with C++**
+- an internet connection for the first build. The build downloads the Chromium Embedded Framework (130 MB).
+
+1. Open PowerShell in the folder of the project.
+2. Build the plugin and the browser:
+
+   ```powershell
+   .\build.ps1 -Test
+   ```
+
+   The plugin, the browser and the ASI loader are then in the folder `dist`. With `-Test`, programs also examine all functions that operate without the
+   game.
+3. Close the game.
+4. Put the files into the game:
+
+   ```powershell
+   .\install.ps1 -Game "[game folder]"
+   ```
+
+To remove the plugin, close the game, and use this command:
+
+```powershell
+.\install.ps1 -Game "[game folder]" -Remove
 ```
-.\build.ps1                                 builds the plugin and the browser, and gets the ASI loader, all into the folder dist
-.\build.ps1 -Test                           also tries everything that works without the game
-.\install.ps1 -Game "[game folder]"         puts them into the game (close it first)
-.\install.ps1 -Game "[game folder]" -Remove takes them out again
-```
 
-The first time, this downloads 130 MB: the Chromium Embedded Framework. The plugin has to be 32-bit, like the game, and the browser
-64-bit, so there are two builds in one.
+The game is a 32-bit program, thus the plugin must be 32-bit. The browser is 64-bit. Thus this project contains two builds.
 
-GitHub builds every push in the same way. A tag such as `v0.1.0` makes a release out of it, with the text from `docs/releases`, a
-zip with everything, and a small one for those who have the browser already.
+[How BlurCef operates](HOW%20IT%20WORKS.md) tells you how the two programs operate together.
 
-How it works is in [HOW IT WORKS.md](HOW%20IT%20WORKS.md).
+## The folders of the project
 
-## What is where
-
-| | |
+| Folder or file | Contents |
 | --- | --- |
 | `src` | the plugin in the game |
-| `src/Browser`, `src/Pipe`, `src/SharedBoard`, `src/Protocol` | the connection with the browser. The last three are in both programs |
-| `src/CarScreens`, `src/Screen`, `src/Glow`, `src/CarData` | the pages on the screens of cars, and the numbers all pages get about the car |
-| `src/Map`, `src/RaceMap` | the roads of a race, out of the file for the game's own map |
-| `src/Stream`, `src/Tiles` | the pictures of these screens for the others in a local network |
-| `src/Settings`, `src/AddOn` | the car's `BlurCef.ini`, that of the player, and the files a car brings along |
-| `src/Windows`, `src/GameWindow`, `src/Pointer`, `src/Direct3d` | the windows over the picture: where they are, mouse and keys, and drawing them |
-| `src/Scripts`, `src/Plugin` | what BlurScriptHook hears and calls, and the start |
-| `src/game` | the places in `Blur.exe` the plugin uses, and what cars, cameras and textures look like in memory |
-| `browser` | the browser: `Page` is one page, `Shade` makes out of it what a car shows, `App` has the object `BlurCef` of every page, `Files` lets it get its files |
-| `scripts` | the panel, which goes into the game's `scripts` folder besides the plugin |
-| `tests` | `browser_test` tries a page on a screen and one that wants what it mustn't have, `windows_test` a window with mouse and keys, `stream_test` the way of a screen from one PC to another, also when much gets lost; with a page of yours it measures how much that takes. `map_test` reads the map of a race, and with a folder of them those of the game. `page_picture` shows any page over a picture of the game |
-| `tools` | `get_cef.ps1` and `get_loader.ps1` get what belongs to others; `make_game_bytes.py` notes the first bytes of every function used |
-| `third_party` | [MinHook](https://github.com/TsudaKageyu/minhook), and the licence of the ASI loader |
+| `src/Browser`, `src/Pipe`, `src/SharedBoard`, `src/Protocol` | the connection with the browser. The last three are in the two programs. |
+| `src/CarScreens`, `src/Screen`, `src/Glow`, `src/CarData` | the pages on the screens of cars, and the data of the car for the pages |
+| `src/Electrics`, `src/BlurElectrics.hpp` | the values that pages use together with scripts and other plugins. The values are in BlurAddOns. |
+| `src/Map`, `src/RaceMap` | the roads of a race, from the file for the map of the game |
+| `src/Stream`, `src/Tiles` | the pictures of the screens for the other PCs in a local network |
+| `src/Settings`, `src/AddOn` | the `BlurCef.ini` of the player and of a car, and the files of an add-on |
+| `src/PageFiles`, `src/BlurFiles.hpp` | the files that a page can load |
+| `src/Windows`, `src/GameWindow`, `src/Pointer`, `src/Direct3d` | the windows on the picture, with the mouse and the keys |
+| `src/Scripts`, `src/Plugin` | the functions for BlurScriptHook, and the start of the plugin |
+| `src/OnlineLock.hpp` | the message that prevents online play |
+| `src/game` | the addresses in `Blur.exe`, and the structure of cars, cameras and textures in memory |
+| `browser` | the browser |
+| `scripts` | the window `test_html_menu` for the folder `scripts` of the game |
+| `tests` | the test programs |
+| `tools` | `get_cef.ps1` gets the Chromium Embedded Framework. `get_loader.ps1` gets the ASI loader. `make_game_bytes.py` writes down the first bytes of each function that the plugin uses. |
+| `third_party` | [MinHook](https://github.com/TsudaKageyu/minhook), and the license of the ASI loader |
 
-## Another version of the framework
+These are the files of the browser:
 
-The name and the checksum of the download stand in `tools/get_cef.ps1`. Take the "minimal" one for windows64 from
-[cef-builds.spotifycdn.com](https://cef-builds.spotifycdn.com/index.html). `browser/App.cpp` has the switches it runs with. After
-that, everybody needs the large zip once more: `kProtocol` in `src/Protocol.hpp` goes up, so that nobody mixes the two.
+| File in `browser` | Function |
+| --- | --- |
+| `Page` | One page. |
+| `Shade` | Calculates the picture that a car shows from the picture of the page. |
+| `App` | Gives each page the objects `BlurCef` and `electrics`. |
+| `Files` | Gives a page its files. |
+
+## The test programs
+
+| Program | What it examines |
+| --- | --- |
+| `browser_test` | a page on a screen, and a page that tries to do things that are not permitted |
+| `windows_test` | a window with mouse and keys |
+| `files_test` | the files that a page can load |
+| `stream_test` | the pictures between two PCs, also when some of the data does not get to the other PC. With your own page, it measures the quantity of data. |
+| `map_test` | the map of a race. With a folder of files, it examines the maps of the game. |
+| `page_picture` | nothing. It shows a page on a picture of the game. |
+
+## Use a newer version of the framework
+
+1. Find the version for `windows64` on [cef-builds.spotifycdn.com](https://cef-builds.spotifycdn.com/index.html). Use the file with `minimal` in its name.
+2. Write its name and its checksum into `tools/get_cef.ps1`.
+3. Add 1 to `kProtocol` in `src/Protocol.hpp`. The plugin then finds a browser from a different version, and tells the player.
+4. Build the plugin, and do the tests.
+
+`browser/App.cpp` contains the settings with which the browser starts.
+
+## Make a release
+
+1. Write the new version into `CMakeLists.txt`.
+2. Write the changes into `docs/releases/v<version>.md`. GitHub shows this text on the page of the release.
+3. Commit the files, and push them to `main`.
+4. Push a tag with the name of the version, for example `v0.4.0`.
+
+`.github/workflows/release.yml` then makes one `.zip` file with all files, and the release.
+
+## The ASI loader
+
+The ASI loader is not in this repository. `tools/get_loader.ps1` gets the 32-bit version from an official release of
+[Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader), and compares its checksum. Then it changes the name from `dinput8.dll` to
+`winmm.dll`. Other mods for Blur use the name `dinput8.dll`, and AMAX uses the name `d3d9.dll`.

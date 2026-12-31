@@ -1,13 +1,16 @@
 // BlurCef.asi: a plugin for Blur (2010, PC) that shows web pages in the game: on the screens and dials of a car, and in windows over
-// the picture. An .asi file is an ordinary DLL; the ASI loader (dinput8.dll) loads it into the game and calls InitializeASI().
+// the picture. An .asi file is an ordinary DLL; the ASI loader (winmm.dll) loads it into the game and calls InitializeASI().
 
 #include "AddOn.hpp"
 #include "CarScreens.hpp"
+#include "Electrics.hpp"
 #include "GameCheck.hpp"
 #include "GameWindow.hpp"
 #include "Guard.hpp"
 #include "Hook.hpp"
 #include "Log.hpp"
+#include "OnlineLock.hpp"
+#include "PageFiles.hpp"
 #include "RaceMap.hpp"
 #include "Scripts.hpp"
 #include "Settings.hpp"
@@ -30,21 +33,6 @@ namespace {
 
 HMODULE g_module = nullptr;
 
-/// A file in a folder, but none beside it, whatever the name says.
-std::optional<std::string> fileIn(const std::filesystem::path& folder, const std::string& name)
-{
-    const std::filesystem::path file(std::u8string(name.begin(), name.end()));
-    if (name.empty() || name.find(':') != std::string::npos || !file.is_relative() || file.has_root_directory())
-        return std::nullopt;
-    for (const std::filesystem::path& part : file)
-        if (part.wstring().find_first_not_of(L". ") == std::wstring::npos) // "..", and what Windows takes for that
-            return std::nullopt;
-    std::ifstream stream(folder / file, std::ios::binary);
-    if (!stream)
-        return std::nullopt;
-    return std::string(std::istreambuf_iterator<char>(stream), {});
-}
-
 /// The player's settings. They are inside the plugin and not beside it in its zip, because then an update would take back what he has
 /// changed.
 void createSettings(const std::filesystem::path& file)
@@ -61,38 +49,35 @@ class Plugin final : public blurcef::BrowserListener {
 public:
     /// `folder` is the one the plugin lies in: the game's folder "scripts".
     explicit Plugin(const std::filesystem::path& folder)
-        : m_ofScripts(folder / L"BlurScriptHook"), browser(*new blurcef::Browser(folder / L"BlurCef", *this)),
+        : files(folder / L"BlurScriptHook"), browser(*new blurcef::Browser(folder / L"BlurCef", *this)),
           windows(browser, [this](std::uint32_t window, bool isShown) { scripts.tell({.page = window}, " shown", isShown ? "true" : "false"); }), gameWindow(windows),
           screens(browser, scripts, [folder] {
-              return blurcef::isTogetherIn(fileIn(folder, "BlurCef.ini").value_or(""), [](const std::string& problem) { blurcef::warning("BlurCef.ini: {}.", problem); });
+              return blurcef::isTogetherIn(blurcef::fileIn(folder, "BlurCef.ini").value_or(""), [](const std::string& problem) { blurcef::warning("BlurCef.ini: {}.", problem); });
           }),
-          map(browser)
+          map(browser), electrics(browser)
     {
     }
 
-    std::optional<std::string> onFile(std::uint32_t owner, const std::string& file) override
-    {
-        return owner == blurcef::kOfScripts ? fileIn(m_ofScripts, file) : blurcef::fileOfAddOn(owner, "BlurCef\\" + file); // a page gets nothing else of the add-on
-    }
+    std::optional<std::string> onFile(std::uint32_t owner, const std::string& file) override { return files.read(owner, file); }
     void onSay(std::uint32_t page, const std::string& name, const std::string& value) override
     {
-        if (!name.empty()) // that would mean that a screen has come to life
+        if (name == blurcef::Electrics::kName)
+            electrics.onSay(page, value);
+        else if (!name.empty()) // that would mean that a screen has come to life
             scripts.tell(screens.find(page).value_or(blurcef::ScreenOfCar{.page = page}), name, value);
     }
     void onPointer(std::uint32_t page, blurcef::PointerShape shape) override { windows.onPointer(page, shape); }
     void onTyping(std::uint32_t page, bool isTyping) override { windows.onTyping(page, isTyping); }
     void onLeave(std::uint32_t page, bool isWish) override { windows.onLeave(page, isWish); }
 
-private:
-    std::filesystem::path m_ofScripts;
-
-public:
+    blurcef::PageFiles files;
     blurcef::Scripts scripts;
     blurcef::Browser& browser;
     blurcef::Windows windows;
     blurcef::GameWindow gameWindow;
     blurcef::CarScreens screens;
     blurcef::RaceMap map;
+    blurcef::Electrics electrics;
 };
 Plugin* g_plugin = nullptr;
 
@@ -123,11 +108,13 @@ void __fastcall onShowCameras(blur::Cameras* cameras, void* unused, float second
     g_showCameras(cameras, unused, seconds);
     carefully("The map", [&] { g_plugin->map.update(); });
     carefully("The picture", [&] { g_plugin->screens.onCameras(*cameras, seconds, g_plugin->windows.rate()); });
+    carefully("The values", [&] { g_plugin->electrics.update(); });
 }
 
 void __fastcall onReadyCar(blur::DrawnCar* car, void* unused)
 {
     carefully("A car", [&] { g_plugin->screens.onReadyCar(); });
+    carefully("The values", [&] { g_plugin->electrics.update(); });
     g_readyCar(car, unused);
 }
 
@@ -154,6 +141,9 @@ void start()
         && blurcef::hook(blur::address::kReadyCar, &onReadyCar, g_readyCar) && blurcef::hook(blur::address::kNetStep, &onNetStep, g_netStep)
         && blurcef::hook(blur::address::kShowCameras, &onShowCameras, g_showCameras)) {
         blurcef::info("ready");
+        if (!onlinelock::install([](std::uintptr_t place, auto* detour, auto*& original) { return blurcef::hook(place, detour, original); },
+                                 [](const std::string& line) { blurcef::info("{}", line); }))
+            blurcef::warning("The menu can't say that there is no online play with plugins.");
         return;
     }
     g_plugin = nullptr;
@@ -177,8 +167,8 @@ DWORD WINAPI startLater(void*)
 // For other plugins; BlurScriptHook makes Lua functions of these: cef.open() and so on. From any thread. None of them waits.
 
 /// Opens a page in a window over the game's picture. `owner`: 0 for a file in the folder of the player's scripts, or the number of an
-/// add-on car for one in its folder BlurCef. The place is counted as if the picture had 1080 lines; no width or height: up to its
-/// edge. Returns the number of the window; 0 when that can't be done; -1 when there is no browser.
+/// add-on car for one in its folder BlurCef. "hud/clock.html" can also be the page clock.html of the add-on hud. The place is counted as if the picture
+/// had 1080 lines; no width or height: up to its edge. Returns the number of the window; 0 when that can't be done; -1 when there is no browser.
 extern "C" __declspec(dllexport) int __cdecl BlurCefOpen(int owner, const char* page, float left, float top, float width, float height, int isShown, int wantsMouse, int wantsKeys)
 {
     int window = 0;
@@ -194,6 +184,14 @@ extern "C" __declspec(dllexport) int __cdecl BlurCefOpen(int owner, const char* 
         window = static_cast<int>(g_plugin->windows.open({address, left, top, width, height, isShown != 0, wantsMouse != 0, wantsKeys != 0}));
     });
     return window;
+}
+
+/// The same for an add-on that has no car, by its name: a page in its folder BlurCef.
+extern "C" __declspec(dllexport) int __cdecl BlurCefOpenFor(const char* addOn, const char* page, float left, float top, float width, float height, int isShown, int wantsMouse, int wantsKeys)
+{
+    std::uint32_t owner = 0;
+    carefully("A window", [&] { owner = g_plugin->files.ownerFor(addOn); });
+    return owner != 0 ? BlurCefOpen(static_cast<int>(owner), page, left, top, width, height, isShown, wantsMouse, wantsKeys) : 0;
 }
 
 /// These return 1, or 0 when there is no such window any more.

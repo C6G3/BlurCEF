@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<body style="background: #123456">
+<script>
+    // For browser_test: the values that all languages share, as a page has them.
+    const heard = [];
+    electrics.on("gear", gear => heard.push(gear));
+    electrics.on("done", () => {
+        electrics.values.twice = electrics.values.gear * 2;
+        electrics.values.menu = { colour: "00A8FF", list: [1, 2] };
+        electrics.toggle("hazard");
+        delete electrics.values.old;
+        BlurCef.send("heard", heard);
+        BlurCef.send("read", [electrics.values.roof.open, electrics.values.nobody ?? "none", electrics.values.old ?? "gone", electrics.values.hazard, electrics.values.menu.list[1]]);
+    });
+</script>
+</body>
+</html>

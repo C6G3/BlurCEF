@@ -5,6 +5,7 @@
 #include "Log.hpp"
 
 #include <array>
+#include <atomic>
 
 namespace blurcef {
 namespace {
@@ -15,6 +16,7 @@ constexpr std::size_t kSetTexture = 65; ///< the place of SetTexture in the devi
 struct Lit {
     std::atomic<const IDirect3DBaseTexture9*> picture = nullptr;
     std::atomic<float> brightness = 1;
+    std::atomic<IDirect3DBaseTexture9*> usual = nullptr;
 };
 std::array<Lit, 16> g_lit; ///< looked through thousands of times per picture, so it is short, and nobody waits for it
 
@@ -22,27 +24,31 @@ HRESULT(WINAPI* g_setTexture)(IDirect3DDevice9*, DWORD, IDirect3DBaseTexture9*) 
 
 HRESULT WINAPI onSetTexture(IDirect3DDevice9* graphics, DWORD stage, IDirect3DBaseTexture9* texture)
 {
-    const HRESULT result = g_setTexture(graphics, stage, texture);
     if (texture == nullptr)
-        return result;
+        return g_setTexture(graphics, stage, texture);
     for (const Lit& one : g_lit) {
-        if (one.picture.load(std::memory_order_relaxed) == texture) {
-            const float colour[4] = {1, 1, 1, one.brightness.load(std::memory_order_relaxed)};
-            graphics->SetPixelShaderConstantF(kRenderColour, colour, 1);
-            break;
-        }
+        if (one.picture.load(std::memory_order_relaxed) != texture)
+            continue;
+        float colour[4];
+        IDirect3DBaseTexture9* const usual = one.usual.load(std::memory_order_relaxed);
+        if (usual != nullptr && SUCCEEDED(graphics->GetPixelShaderConstantF(kRenderColour, colour, 1)) && colour[2] != kOwnLamp)
+            return g_setTexture(graphics, stage, usual);
+        const float lit[4] = {1, 1, 1, one.brightness.load(std::memory_order_relaxed)};
+        graphics->SetPixelShaderConstantF(kRenderColour, lit, 1);
+        break;
     }
-    return result;
+    return g_setTexture(graphics, stage, texture);
 }
 
 } // namespace
 
-void setGlow(const IDirect3DTexture9* picture, float brightness)
+void setGlow(const IDirect3DTexture9* picture, float brightness, IDirect3DTexture9* usual)
 {
     for (Lit& one : g_lit) {
         const IDirect3DBaseTexture9* nobody = nullptr;
         if (one.picture == picture || one.picture.compare_exchange_strong(nobody, picture)) {
             one.brightness = brightness;
+            one.usual = usual;
             return;
         }
     }

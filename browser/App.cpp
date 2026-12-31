@@ -81,12 +81,86 @@ constexpr char kPrelude[] = R"js(((tell, isWindow) => {
         }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-glow"] });
     }
     Object.defineProperty(window, "BlurCef", { value: Object.freeze(api) });
+
+    // electrics.values: one table with the values of the car that the player drives, for pages, scripts, plugins and .ini files. What is written in here
+    // counts at once in this page, and a moment later everywhere.
+    const values = {}, hearers = new Map(), views = new WeakMap();
+    const isNothing = value => value === undefined || value === null;
+    const share = name => tell("electrics", "", JSON.stringify({ [name]: values[name] ?? null }));
+    const announce = name => hearers.get(name)?.forEach(hearer => call(hearer, [seen(name, values[name])]));
+    const change = (name, value) => {
+        const before = JSON.stringify(values[name]);
+        if (isNothing(value))
+            delete values[name];
+        else
+            values[name] = value;
+        return JSON.stringify(values[name]) !== before;
+    };
+    // A list or a table in there: whoever writes something into it writes the whole value anew.
+    const seen = (name, value) => {
+        if (typeof value !== "object" || value === null)
+            return value;
+        if (!views.has(value))
+            views.set(value, new Proxy(value, {
+                get: (inside, key) => seen(name, Reflect.get(inside, key)),
+                set(inside, key, to) {
+                    inside[key] = to;
+                    share(name);
+                    return true;
+                },
+                deleteProperty(inside, key) {
+                    delete inside[key];
+                    share(name);
+                    return true;
+                },
+            }));
+        return views.get(value);
+    };
+    const written = value => value === undefined ? null : JSON.parse(JSON.stringify(value) ?? "null");
+    const electrics = {
+        values: new Proxy(values, {
+            get: (_, name) => typeof name === "string" && Object.hasOwn(values, name) ? seen(name, values[name]) : undefined,
+            set(_, name, value) {
+                const isNew = change(name, written(value));
+                share(name);
+                if (isNew)
+                    announce(name);
+                return true;
+            },
+            deleteProperty(_, name) {
+                if (change(name, null)) {
+                    share(name);
+                    announce(name);
+                }
+                return true;
+            },
+        }),
+        // Calls listener(value) whenever the value is another one, and at once when there is one already.
+        on(name, listener) {
+            if (!hearers.has(name))
+                hearers.set(name, new Set());
+            hearers.get(name).add(listener);
+            if (!isNothing(values[name]))
+                call(listener, [seen(name, values[name])]);
+        },
+        off(name, listener) { hearers.get(name)?.delete(listener); },
+        // Makes a value true when it is false, 0 or nothing, and the other way round.
+        toggle(name) { return electrics.values[name] = !values[name]; },
+    };
+    Object.defineProperty(window, "electrics", { value: Object.freeze(electrics) });
+    tell("electrics", "", "null"); // from now on the plugin says what is in there
     return (name, value, time, isJson) => {
         const news = [isJson ? JSON.parse(value) : value, time];
         if (name === " answer") {
             const [number, isGood, result] = news[0], call = calls.get(number);
             calls.delete(number);
             isGood ? call?.resolve(result) : call?.reject(new Error(result));
+            return;
+        }
+        if (name === " electrics") {
+            for (const [one, value] of Object.entries(news[0]))
+                if (change(one, value))
+                    announce(one);
             return;
         }
         newest.set(name, news);

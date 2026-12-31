@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>test_html_menu</title>
+<link rel="stylesheet" href="test_html_menu.css">
+</head>
+<body>
+
+<!-- From the back to the front: the glass, the speed of the car, the liquid, the buttons, and once more a little liquid in front of them. -->
+<main id="window">
+    <div id="speed"><b>0</b><small>km/h</small></div>
+    <canvas id="back"></canvas>
+    <header>
+        <b>test_html_menu</b><small>a rough test</small>
+        <span id="message"></span>
+        <button id="refill" title="Bring the buttons back">&#8634;</button>
+        <button id="close" title="Close">&#10005;</button>
+    </header>
+    <button class="floating" data-run="slow">Slow motion</button>
+    <button class="floating" data-run="moon">Moon</button>
+    <button class="floating" data-run="nitro">Nitro</button>
+    <button class="floating" data-run="doors">Doors</button>
+    <button class="floating" data-run="next_song">Next song</button>
+    <canvas id="front"></canvas>
+</main>
+
+<script src="liquid.js"></script>
+<script src="paint.js"></script>
+<script src="test_html_menu.js"></script>
+</body>
+</html>

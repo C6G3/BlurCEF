@@ -102,9 +102,7 @@ private:
     double m_time = 0;             ///< seconds that have passed in the game
     std::uint32_t m_player = 0;    ///< the player's car, in the last race
     Pace m_pace;
-    Clock::time_point m_updated{}, m_told{}, m_traced{};
-    int m_pictures = 0;            ///< of the game, since m_traced
-    float m_spent = 0;             ///< milliseconds in here, since m_traced
+    Clock::time_point m_updated{}, m_told{};
 
     // With others in a local network.
     std::unique_ptr<Stream> m_stream;     ///< null: there are none, or the player doesn't want it, or it doesn't work

@@ -42,14 +42,9 @@ jobs:
           $folder = "dist\scripts\BlurCef"
           Copy-Item README.md $folder
           Copy-Item LICENSE "$folder\LICENSE.txt"
-          Copy-Item third_party\ultimate-asi-loader\LICENSE.txt "$folder\LICENSE of dinput8.dll.txt"
+          Copy-Item third_party\ultimate-asi-loader\LICENSE.txt "$folder\LICENSE of winmm.dll.txt"
           Copy-Item third_party\minhook\LICENSE.txt "$folder\LICENSE of MinHook.txt"
-          Compress-Archive -Path dist\* -DestinationPath "$name.zip"
-          # The same without the browser itself, for those who have it already. Its page says when that is enough.
-          foreach ($part in "libcef.dll", "chrome_elf.dll", "icudtl.dat", "resources.pak", "chrome_100_percent.pak", "v8_context_snapshot.bin", "locales", "LICENSES of Chromium.html") {
-              Remove-Item "$folder\$part" -Recurse
-          }
-          Compress-Archive -Path dist\* -DestinationPath "$name-update.zip"
+          Compress-Archive -Path dist\* -DestinationPath "$name.zip" # always all of it, so there is only one file to choose
           "NAME=$name" | Add-Content $env:GITHUB_ENV
 
       - uses: actions/upload-artifact@v4
@@ -63,8 +58,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = "docs/releases/$env:GITHUB_REF_NAME.md"
-          $files = @("$env:NAME.zip")
-          if (Select-String -Path $notes -Pattern "update.zip" -Quiet) { $files += "$env:NAME-update.zip" }
-          gh release create $env:GITHUB_REF_NAME $files --title "BlurCef $env:GITHUB_REF_NAME" --notes-file $notes
+          gh release create $env:GITHUB_REF_NAME "$env:NAME.zip" --title "BlurCef $env:GITHUB_REF_NAME" --notes-file "docs/releases/$env:GITHUB_REF_NAME.md"
           exit $LASTEXITCODE

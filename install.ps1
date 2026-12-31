@@ -3,7 +3,7 @@
 #   .\install.ps1 -Game "[game folder]"             the folder where Blur.exe is
 #   .\install.ps1 -Game "[game folder]" -Remove     takes it out
 #
-# Next to Blur.exe, only the folder "scripts" is touched, and dinput8.dll when there is none that works.
+# Next to Blur.exe, only the folder "scripts" is touched, and winmm.dll when there is none that works.
 
 param(
     [Parameter(Mandatory)][string]$Game,
@@ -33,7 +33,7 @@ if (Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($folder, "Ordin
 $scripts = Join-Path $Game "scripts"
 
 if ($Remove) {
-    foreach ($name in "BlurCef.asi", "BlurCef.log", "BlurCef", "BlurScriptHook\panel.lua", "BlurScriptHook\panel") {
+    foreach ($name in "BlurCef.asi", "BlurCef.log", "BlurCef", "BlurScriptHook\test_html_menu.lua", "BlurScriptHook\test_html_menu") {
         $file = Join-Path $scripts $name
         if (Test-Path $file) {
             Remove-Item $file -Recurse
@@ -51,12 +51,12 @@ New-Item $scripts -ItemType Directory -Force | Out-Null
 Copy-Item "$source\*" $scripts -Recurse -Force
 Write-Host "copied   $(Join-Path $scripts 'BlurCef.asi'), and the folder BlurCef"
 
-$loader = Join-Path $Game "dinput8.dll" # what loads plugins into the game. A 64-bit one can't
+$loader = Join-Path $Game "winmm.dll" # what loads plugins into the game. A 64-bit one can't
 if ((Test-Path $loader) -and (Get-Bits $loader) -eq 32) {
     Write-Host "kept     $loader"
 }
 else {
-    Copy-Item (Join-Path $PSScriptRoot "dist\dinput8.dll") $loader -Force
+    Copy-Item (Join-Path $PSScriptRoot "dist\winmm.dll") $loader -Force
     Write-Host "copied   $loader"
 }
-Write-Host "`nStart Blur. F9 opens the panel; that needs the plugin BlurScriptHook, 0.11 or newer."
+Write-Host "`nStart Blur. F9 opens the window test_html_menu; that needs the plugin BlurScriptHook, 0.11 or newer."

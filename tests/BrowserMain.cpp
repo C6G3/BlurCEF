@@ -4,7 +4,9 @@
 //   browser_test <folder with BlurCef.exe> <folder with gauges.html and hostile.html> <file for the last picture>
 //   ... start                                   only says how long the first picture takes. Has to come first
 
+#include "Electrics.hpp"
 #include "Help.hpp"
+#include "Settings.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -171,6 +173,32 @@ int wmain(int count, wchar_t** words)
             check(value.find("a file of its own") == std::string::npos, "it was refused " + value);
     }
     check(listener.last("answer").find("42") != std::string::npos, "a script asks, the page answers");
+
+    // The values that pages share with scripts and other plugins. Here the test says what is in there.
+    const std::uint32_t sharing = browser.open("blurcef://car1/electrics.html", {.width = 64, .height = 64, .perSecond = 10, .scale = 1});
+    const auto hears = [&](const std::string& name) {
+        for (int i = 0; i < 100 && listener.last(name) == "(nothing)"; ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        return listener.last(name);
+    };
+    check(hears(blurcef::Electrics::kName) == "null", "a new page asks for the values that all share");
+    listener.forget();
+    browser.tell(sharing, blurcef::Electrics::kName, R"({"gear":3,"hazard":false,"old":1,"roof":{"open":true}})");
+    browser.tell(sharing, blurcef::Electrics::kName, R"({"gear":4})");
+    browser.tell(sharing, blurcef::Electrics::kName, R"({"done":true})");
+    check(hears("heard") == "[3,4]", "it hears of every change");
+    check(hears("read") == R"([true,"none","gone",true,2])", "it reads what is there, also in tables, and what it has written itself");
+    std::string written;
+    for (const auto& [from, name, value] : listener.said())
+        if (name == blurcef::Electrics::kName)
+            written += value;
+    check(written.find(R"("twice":8)") != std::string::npos && written.find(R"("menu":{"colour":"00A8FF","list":[1,2]})") != std::string::npos
+              && written.find(R"("hazard":true)") != std::string::npos && written.find(R"("old":null)") != std::string::npos,
+          "the others hear what it has written, and what it has taken out: " + written);
+
+    int complaints = 0;
+    const auto screens = blurcef::screensIn("[Screen A]\nTexture=a\nPage=a.html\nPlace=outside\n[Screen B]\nTexture=b\nPage=b.html\nPlace=roof\n", [&](const std::string&) { ++complaints; });
+    check(screens.size() == 2 && screens[0].isOutside && !screens[1].isOutside && complaints == 1, "a page can be on a lamp outside");
     std::printf("       files asked for:");
     for (const std::string& file : listener.asked())
         std::printf(" %s;", file.c_str());

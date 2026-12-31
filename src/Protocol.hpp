@@ -11,7 +11,7 @@
 namespace blurcef {
 
 /// Goes up when something in here changes, so that no new plugin works with an old browser.
-inline constexpr std::uint32_t kProtocol = 4;
+inline constexpr std::uint32_t kProtocol = 5;
 
 enum class Message : std::uint32_t {
     // The game says:

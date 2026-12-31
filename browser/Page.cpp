@@ -382,6 +382,8 @@ bool Page::OnProcessMessageReceived(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> f
             m_link.send(Message::Say, m_number, name + '\0' + value);
     } else if (kind == "call") {
         m_link.send(Message::Say, m_number, std::string(" call") + '\0' + value);
+    } else if (kind == "electrics") {
+        m_link.send(Message::Say, m_number, std::string(" electrics") + '\0' + value);
     } else if (kind == "glow") {
         if (m_shade && m_shade->setZones(zonesFrom(value)))
             deliver(whole());

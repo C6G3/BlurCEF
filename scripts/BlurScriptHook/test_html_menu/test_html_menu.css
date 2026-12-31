@@ -1,0 +1,31 @@
+:root { --cyan: #7df3ff; --blue: #2fa8ff; --violet: #b43cff; --orange: #ff7a1c; }
+* { margin: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; background: transparent; }
+body { font: 600 17px/1.2 Bahnschrift, "Segoe UI", sans-serif; color: #eaf7ff; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+#window {
+    position: absolute; left: 0; top: 0; width: 600px; height: 430px; cursor: move; border-radius: 18px;
+    background: linear-gradient(rgba(9, 15, 30, 0.80), rgba(16, 8, 34, 0.88));
+    box-shadow: 0 0 0 1.5px rgba(125, 243, 255, 0.45), 0 0 34px rgba(47, 168, 255, 0.45), 0 0 90px rgba(180, 60, 255, 0.28);
+}
+#window canvas { position: absolute; pointer-events: none; }
+
+header { position: absolute; left: 0; top: 0; right: 0; display: flex; align-items: baseline; gap: 10px; padding: 14px 14px 0 22px; }
+header b { font-size: 23px; letter-spacing: 1px; text-shadow: 0 0 14px var(--blue); }
+header small { font-size: 14px; color: #8fb6d8; }
+#message { flex: 1; font-size: 15px; color: #ffb27a; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header button { width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgba(125, 243, 255, 0.10); font-size: 18px; color: #a9cfe8; }
+header button:hover { background: rgba(125, 243, 255, 0.28); color: #fff; }
+#refill.wanted { background: var(--orange); color: #fff; }
+
+#speed { position: absolute; left: 0; right: 0; top: 92px; text-align: center; color: rgba(205, 238, 255, 0.92); }
+#speed b { font-size: 92px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 26px rgba(47, 168, 255, 0.8); }
+#speed small { margin-left: 10px; font-size: 20px; color: #8fb6d8; }
+
+.floating {
+    position: absolute; left: 0; top: 0; height: 44px; padding: 0 17px; border: 1.5px solid var(--cyan); border-radius: 22px; white-space: nowrap;
+    background: linear-gradient(rgba(24, 58, 104, 0.96), rgba(20, 24, 66, 0.96)); box-shadow: 0 0 16px rgba(47, 168, 255, 0.65); will-change: transform;
+}
+.floating:hover { background: linear-gradient(rgba(40, 104, 176, 0.98), rgba(46, 48, 128, 0.98)); }
+.floating.on { border-color: #ffd0a6; background: linear-gradient(#ff8a30, #d1471a); box-shadow: 0 0 22px rgba(255, 122, 28, 0.85); }

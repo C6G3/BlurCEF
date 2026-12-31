@@ -126,6 +126,12 @@ void Browser::close(std::uint32_t page)
     send({Message::Close, page, {}});
 }
 
+bool Browser::isOpen(std::uint32_t page)
+{
+    const std::lock_guard lock(m_mutex);
+    return m_openings.contains(page);
+}
+
 void Browser::setRate(std::uint32_t page, std::uint32_t perSecond)
 {
     {

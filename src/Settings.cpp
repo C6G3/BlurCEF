@@ -122,6 +122,10 @@ std::vector<ScreenSetup> screensIn(std::string_view ini, const std::function<voi
             const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), brightness);
             isGood = error == std::errc() && end == value.data() + value.size() && brightness >= 0 && brightness <= 10;
             screen.brightness = isGood ? brightness : screen.brightness;
+        } else if (key == "place") {
+            const std::string place = lowered(value);
+            isGood = place == "inside" || place == "outside";
+            screen.isOutside = place == "outside";
         } else
             isGood = false;
         if (!isGood)
