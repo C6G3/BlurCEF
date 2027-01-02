@@ -1,6 +1,6 @@
 name: release
 
-# Every push to main is built and tried. Pushing a tag such as v0.1.0 also publishes the plugin as a GitHub Release, with a
+# Every push to main is built; the tests run on a PC, before that. Pushing a tag such as v0.1.0 also publishes the plugin as a GitHub Release, with a
 # zip to unpack into the game's folder.
 on:
   push:
@@ -33,8 +33,8 @@ jobs:
           path: build/cef
           key: cef-${{ hashFiles('tools/get_cef.ps1') }}
 
-      - name: Build and try what works without the game
-        run: .\build.ps1 -Test
+      - name: Build
+        run: .\build.ps1
 
       - name: Pack
         run: |
