@@ -47,7 +47,9 @@ The game is a 32-bit program, thus the plugin must be 32-bit. The browser is 64-
 | `src/Electrics`, `src/BlurElectrics.hpp` | the values that pages use together with scripts and other plugins. The values are in BlurAddOns. |
 | `src/Map`, `src/RaceMap` | the roads of a race, from the file for the map of the game |
 | `src/Stream`, `src/Tiles` | the pictures of the screens for the other PCs in a local network |
-| `src/Settings`, `src/AddOn` | the `BlurCef.ini` of the player and of a car, and the files of an add-on |
+| `src/Settings`, `src/AddOn` | the `BlurCef.json` of the player and of a car, and the files of an add-on |
+| `src/SettingsTree.hpp` | reads `.json` files, and tells the user which line has an error. This file is the same in all five plugins. If you change it, copy it into the others. |
+| `src/BlurCef.json` | the settings of the player. The build puts them into the plugin. |
 | `src/PageFiles`, `src/BlurFiles.hpp` | the files that a page can load |
 | `src/Windows`, `src/GameWindow`, `src/Pointer`, `src/Direct3d` | the windows on the picture, with the mouse and the keys |
 | `src/Scripts`, `src/Plugin` | the functions for BlurScriptHook, and the start of the plugin |
@@ -93,7 +95,7 @@ These are the files of the browser:
 1. Write the new version into `CMakeLists.txt`.
 2. Write the changes into `docs/releases/v<version>.md`. GitHub shows this text on the page of the release.
 3. Commit the files, and push them to `main`.
-4. Push a tag with the name of the version, for example `v0.4.0`.
+4. Push a tag with the name of the version, for example `v0.5.0`.
 
 `.github/workflows/release.yml` then makes one `.zip` file with all files, and the release.
 

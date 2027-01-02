@@ -8,7 +8,7 @@
 
 namespace blurcef {
 
-/// "BlurCef.ini", or "BlurCef\\dash.html". Nothing when it isn't there, or when the car is one of the game's own.
+/// "BlurCef.json", or "BlurCef\\dash.html". Nothing when it isn't there, or when the car is one of the game's own.
 std::optional<std::string> fileOfAddOn(std::uint32_t car, const std::string& file);
 
 } // namespace blurcef

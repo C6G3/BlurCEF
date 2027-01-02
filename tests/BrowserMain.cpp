@@ -6,7 +6,6 @@
 
 #include "Electrics.hpp"
 #include "Help.hpp"
-#include "Settings.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -165,7 +164,7 @@ int wmain(int count, wchar_t** words)
     car.lights = 0;
     letPass(1);
     browser.update(enemy, [&](const std::uint32_t* pixels, const RECT& part) { return other.take(pixels, part); });
-    check(other.pixels[0] >> 24 == 26, "a whole screen can be print, with one line in the car's ini");
+    check(other.pixels[0] >> 24 == 26, "a whole screen can be print, with one line in the car's settings");
     for (const auto& [from, name, value] : listener.said()) {
         if (name == "got")
             check(value == R"(["a file of its own","read"])", "it got " + value);
@@ -196,9 +195,6 @@ int wmain(int count, wchar_t** words)
               && written.find(R"("hazard":true)") != std::string::npos && written.find(R"("old":null)") != std::string::npos,
           "the others hear what it has written, and what it has taken out: " + written);
 
-    int complaints = 0;
-    const auto screens = blurcef::screensIn("[Screen A]\nTexture=a\nPage=a.html\nPlace=outside\n[Screen B]\nTexture=b\nPage=b.html\nPlace=roof\n", [&](const std::string&) { ++complaints; });
-    check(screens.size() == 2 && screens[0].isOutside && !screens[1].isOutside && complaints == 1, "a page can be on a lamp outside");
     std::printf("       files asked for:");
     for (const std::string& file : listener.asked())
         std::printf(" %s;", file.c_str());

@@ -46,8 +46,8 @@ bool copyInto(IDirect3DTexture9& texture, const std::uint32_t* pixels, int width
 Canvas::Canvas(IDirect3DDevice9& graphics, IDirect3DSurface9& finished) : m_graphics(graphics)
 {
     D3DSURFACE_DESC size{};
-    if (graphics.TestCooperativeLevel() != D3D_OK || FAILED(finished.GetDesc(&size)) || FAILED(graphics.CreateStateBlock(D3DSBT_ALL, &m_state)))
-        return;
+    if (graphics.TestCooperativeLevel() != D3D_OK || FAILED(finished.GetDesc(&size)) || FAILED(graphics.CreateStateBlock(D3DSBT_ALL, &m_state)) || FAILED(m_state->Capture()))
+        return; // (some drivers don't keep everything without the second call)
     graphics.GetRenderTarget(0, &m_target);
     graphics.GetDepthStencilSurface(&m_depth);
     graphics.SetRenderTarget(0, &finished);

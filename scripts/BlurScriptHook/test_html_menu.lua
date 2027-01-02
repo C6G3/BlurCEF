@@ -1,24 +1,24 @@
--- test_html_menu: a rough test, and an example of a window that is made of a web page. F9 opens and closes it. It needs the plugin BlurCef.
+-- test_html_menu: a test, and an example of a window that is a web page. F9 opens and closes it. The plugin BlurCef is necessary.
 --
--- The page is test_html_menu\test_html_menu.html: a window full of liquid, and the buttons float on it. Each button runs a function of this file:
--- BlurCef.call("slow") in the page runs slow() down here, and gets what that returns.
+-- The page is test_html_menu\test_html_menu.html: a window with liquid, and the buttons float on it. Each button runs a function of this file:
+-- BlurCef.call("slow") in the page runs the function slow() below, and gets its result.
 
 local window
 on_key("F9", function()
     if window then
         window:toggle()
-    else -- the browser starts when somebody opens the window for the first time
+    else -- the first time: this also starts the browser
         window = cef.open("test_html_menu/test_html_menu.html", { mouse = true })
     end
 end)
 
--- What is switched on. The page asks for this when it appears.
+-- Tells the page which buttons are on. The page calls this function when it shows.
 function state()
-    local has_doors, is_open = pcall(car.is_open, "Door Left") -- without the plugin BlurTriggers this is an error
+    local has_doors, is_open = pcall(car.is_open, "Door Left") -- pcall: without the plugin BlurTriggers, this is an error
     return { slow = game_speed() < 1, moon = tune["Vehicle.Gravity"] > -9, doors = has_doors and is_open or false }
 end
 
--- These three switch something on or off, and return how it is now.
+-- Each of these three functions sets something to on or off, and returns true when it is on.
 function slow()
     return game_speed(game_speed() < 1 and 1 or 0.35) < 1
 end

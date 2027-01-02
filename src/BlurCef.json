@@ -1,0 +1,8 @@
+// The settings of the plugin BlurCef. A change operates from the next lobby on.
+// If a name is missing, the plugin uses its usual value. BlurCef.log shows errors.
+//
+// lan
+//   together  true: players who sit in your car see its dashboard move, and you see theirs. All of them must have BlurCef
+{
+    "lan": { "together": true }
+}

@@ -8,7 +8,7 @@
 namespace blurcef {
 
 /// `page` is the number of a window, or of a screen in a car. For a screen, `car` says which car that is, `screen` what the screen is
-/// called in the car's BlurCef.ini, and `script` which file of the add-on goes with it. `value` is JSON. It is called on
+/// called in the car's BlurCef.json, and `script` which file of the add-on goes with it. `value` is JSON. It is called on
 /// many a thread: whoever listens writes it down and goes on. A page can't say these names, they are the plugin's own:
 ///
 ///   ""        a screen has just come to life

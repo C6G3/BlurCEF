@@ -1,143 +1,91 @@
 #include "Settings.hpp"
 
-#include <algorithm>
-#include <cctype>
-#include <charconv>
 #include <format>
-#include <optional>
+#include <stdexcept>
+#include <utility>
 
 namespace blurcef {
 namespace {
 
-std::string_view trimmed(std::string_view text)
+using settings::Group;
+using settings::Node;
+
+/// One of several words, by its letters.
+template <class Value, std::size_t Count>
+Value oneOf(const Node& node, const std::pair<std::string_view, Value> (&words)[Count])
 {
-    constexpr std::string_view kBlank = " \t\r\n";
-    const std::size_t first = text.find_first_not_of(kBlank);
-    return first == std::string_view::npos ? std::string_view() : text.substr(first, text.find_last_not_of(kBlank) - first + 1);
+    const std::string text = settings::textIn(node);
+    std::string all;
+    for (const auto& [word, value] : words) {
+        if (settings::lettersOf(text) == word)
+            return value;
+        all += std::format("{}\"{}\"", all.empty() ? "" : " or ", word);
+    }
+    throw std::runtime_error("it should be " + all);
 }
 
-std::string lowered(std::string_view text)
+ScreenSetup screenIn(Group& group, std::string name)
 {
-    std::string result(text);
-    std::ranges::transform(result, result.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return result;
-}
-
-/// Some editors begin a file with that.
-void skipMark(std::string_view& ini)
-{
-    if (ini.starts_with("\xEF\xBB\xBF"))
-        ini.remove_prefix(3);
-}
-
-/// Takes everything up to `separator` off the front.
-std::string_view takeUntil(std::string_view& text, char separator)
-{
-    const std::size_t end = std::min(text.find(separator), text.size());
-    const std::string_view taken = text.substr(0, end);
-    text.remove_prefix(std::min(end + 1, text.size()));
-    return trimmed(taken);
-}
-
-std::optional<std::uint32_t> numberFrom(std::string_view text, std::uint32_t least, std::uint32_t most)
-{
-    std::uint32_t value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    return error == std::errc() && end == text.data() + text.size() && value >= least && value <= most ? std::optional(value) : std::nullopt;
+    constexpr int kSmallest = 16, kLargest = 4096;
+    constexpr std::pair<std::string_view, Glow> kGlows[] = {{"engine", Glow::Engine}, {"lights", Glow::Lights}, {"always", Glow::Always}};
+    constexpr std::pair<std::string_view, bool> kPlaces[] = {{"inside", false}, {"outside", true}};
+    ScreenSetup screen{.name = std::move(name)};
+    group.read("texture", screen.texture);
+    group.read("page", screen.page);
+    group.with("size", [&](const Node& node) {
+        const auto [width, height] = settings::numbersIn<2>(node, kSmallest, kLargest);
+        screen.width = static_cast<std::uint32_t>(width);
+        screen.height = static_cast<std::uint32_t>(height);
+    });
+    int rate = static_cast<int>(screen.perSecond);
+    group.read("rate", rate, 1, 60);
+    screen.perSecond = static_cast<std::uint32_t>(rate);
+    group.with("glow", [&](const Node& node) { screen.glow = oneOf(node, kGlows); });
+    group.read("brightness", screen.brightness, 0, 10);
+    group.with("place", [&](const Node& node) { screen.isOutside = oneOf(node, kPlaces); });
+    group.read("script", screen.script);
+    group.finish();
+    return screen;
 }
 
 } // namespace
 
-bool isTogetherIn(std::string_view ini, const std::function<void(const std::string&)>& complain)
+std::vector<ScreenSetup> screensIn(const std::optional<std::string>& json, const settings::Complain& complain)
 {
-    skipMark(ini);
-    bool isTogether = true;
-    while (!ini.empty()) {
-        const std::string_view line = takeUntil(ini, '\n');
-        if (line.empty() || line.front() == ';' || line.front() == '#' || line.front() == '[')
-            continue;
-        std::string_view value = line;
-        const std::string key = lowered(takeUntil(value, '='));
-        const std::optional<std::uint32_t> number = numberFrom(trimmed(value), 0, 1);
-        if (key == "together" && number)
-            isTogether = *number == 1;
+    std::vector<ScreenSetup> screens;
+    const std::optional<Node> tree = settings::read(json, complain);
+    if (!tree)
+        return screens;
+    Group file(&*tree, "", complain);
+    Group all = file.group("screens");
+    file.finish();
+    for (auto& [name, group] : all.groups()) {
+        ScreenSetup screen = screenIn(group, name);
+        if (screen.texture.empty() || screen.page.empty())
+            group.complain("it needs a \"texture\" and a \"page\"");
         else
-            complain(std::format("{} makes no sense", line));
+            screens.push_back(std::move(screen));
     }
-    return isTogether;
+    return screens;
 }
 
-std::vector<ScreenSetup> screensIn(std::string_view ini, const std::function<void(const std::string&)>& complain)
+void createSettings(const std::filesystem::path& file, std::string_view first, const settings::Complain& complain)
 {
-    constexpr std::uint32_t kSmallest = 16, kLargest = 4096;
-    skipMark(ini);
-    std::vector<ScreenSetup> screens;
-    bool isInScreen = false;
-    while (!ini.empty()) {
-        const std::string_view line = takeUntil(ini, '\n');
-        if (line.empty() || line.front() == ';' || line.front() == '#')
-            continue;
-        std::string_view value = line;
-        if (line.front() == '[') {
-            value.remove_prefix(1);
-            const std::string_view title = takeUntil(value, ']');
-            isInScreen = lowered(title).starts_with("screen");
-            if (isInScreen)
-                screens.push_back({.name = std::string(trimmed(title.substr(6)))});
-            else
-                complain(std::format("[{}] is no section the plugin knows", title));
-            continue;
-        }
-        if (!isInScreen)
-            continue;
-        ScreenSetup& screen = screens.back();
-        const std::string key = lowered(takeUntil(value, '='));
-        value = trimmed(value);
-        bool isGood = !value.empty();
-        if (key == "texture")
-            screen.texture = value;
-        else if (key == "page")
-            screen.page = value;
-        else if (key == "script")
-            screen.script = value;
-        else if (key == "size") {
-            std::string_view rest = value;
-            const auto width = numberFrom(takeUntil(rest, ' '), kSmallest, kLargest), height = numberFrom(trimmed(rest), kSmallest, kLargest);
-            isGood = width && height;
-            if (isGood) {
-                screen.width = *width;
-                screen.height = *height;
-            }
-        } else if (key == "rate") {
-            const auto rate = numberFrom(value, 1, 60);
-            isGood = rate.has_value();
-            screen.perSecond = rate.value_or(screen.perSecond);
-        } else if (key == "glow") {
-            const std::string glow = lowered(value);
-            isGood = glow == "engine" || glow == "lights" || glow == "always";
-            if (isGood)
-                screen.glow = glow == "engine" ? Glow::Engine : glow == "lights" ? Glow::Lights : Glow::Always;
-        } else if (key == "brightness") {
-            float brightness = 0;
-            const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), brightness);
-            isGood = error == std::errc() && end == value.data() + value.size() && brightness >= 0 && brightness <= 10;
-            screen.brightness = isGood ? brightness : screen.brightness;
-        } else if (key == "place") {
-            const std::string place = lowered(value);
-            isGood = place == "inside" || place == "outside";
-            screen.isOutside = place == "outside";
-        } else
-            isGood = false;
-        if (!isGood)
-            complain(std::format("[Screen {}] {} makes no sense", screen.name, line));
+    if (!first.empty() && !settings::create(file, first, complain))
+        complain("it can't be written");
+}
+
+bool isTogetherIn(const std::filesystem::path& file, const settings::Complain& complain)
+{
+    bool isTogether = true;
+    if (const std::optional<Node> tree = settings::read(settings::contentOf(file), complain)) {
+        Group all(&*tree, "", complain);
+        Group lan = all.group("lan");
+        lan.read("together", isTogether);
+        lan.finish();
+        all.finish();
     }
-    std::erase_if(screens, [&](const ScreenSetup& screen) {
-        const bool isUseless = screen.texture.empty() || screen.page.empty();
-        if (isUseless)
-            complain(std::format("[Screen {}] needs the lines Texture= and Page=", screen.name));
-        return isUseless;
-    });
-    return screens;
+    return isTogether;
 }
 
 } // namespace blurcef

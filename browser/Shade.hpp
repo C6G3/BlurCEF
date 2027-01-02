@@ -8,7 +8,7 @@
 //   data-glow="lights"    a printed dial with lamps behind it: it glows while the car's lights are on; otherwise one reads it by daylight
 //   data-glow="always"    glows whatever happens
 //
-// For what says nothing, the car's BlurCef.ini has the line Glow=; without that it is "engine".
+// For what says nothing, the car's BlurCef.json has "glow"; without that it is "engine".
 //
 // It also makes up for what the game does to the colours, so that a page looks in the car as it does in a browser.
 

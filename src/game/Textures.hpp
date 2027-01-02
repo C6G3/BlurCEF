@@ -24,7 +24,7 @@ struct Texture {
     std::uint32_t memory;       // 00
     std::uint32_t flags;        // 04
     IDirect3DTexture9* picture; // 08  what is drawn with it
-    Text name;                  // 0C  as in the 3D model: chiron_glow
+    Text name;                  // 0C  as in the 3D model: roadster_glow
 };
 static_assert(offsetof(Texture, picture) == 0x08 && offsetof(Texture, name) == 0x0C);
 

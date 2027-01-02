@@ -33,16 +33,14 @@ namespace {
 
 HMODULE g_module = nullptr;
 
-/// The player's settings. They are inside the plugin and not beside it in its zip, because then an update would take back what he has
-/// changed.
-void createSettings(const std::filesystem::path& file)
+/// The player's settings as they are at first: they are inside the plugin.
+std::string_view firstSettings()
 {
-    std::error_code missing;
     const HRSRC place = FindResourceW(g_module, MAKEINTRESOURCEW(ID_SETTINGS), RT_RCDATA);
     const HGLOBAL data = place != nullptr ? LoadResource(g_module, place) : nullptr;
-    if (data != nullptr && !std::filesystem::exists(file, missing))
-        std::ofstream(file, std::ios::binary).write(static_cast<const char*>(LockResource(data)), static_cast<std::streamsize>(SizeofResource(g_module, place)));
+    return data != nullptr ? std::string_view(static_cast<const char*>(LockResource(data)), SizeofResource(g_module, place)) : std::string_view();
 }
+void complain(const std::string& problem) { blurcef::warning("{}: {}.", blurcef::kSettingsFile, problem); }
 
 /// Everything the plugin consists of. Never deleted: the game calls into it until the very end.
 class Plugin final : public blurcef::BrowserListener {
@@ -51,9 +49,7 @@ public:
     explicit Plugin(const std::filesystem::path& folder)
         : files(folder / L"BlurScriptHook"), browser(*new blurcef::Browser(folder / L"BlurCef", *this)),
           windows(browser, [this](std::uint32_t window, bool isShown) { scripts.tell({.page = window}, " shown", isShown ? "true" : "false"); }), gameWindow(windows),
-          screens(browser, scripts, [folder] {
-              return blurcef::isTogetherIn(blurcef::fileIn(folder, "BlurCef.ini").value_or(""), [](const std::string& problem) { blurcef::warning("BlurCef.ini: {}.", problem); });
-          }),
+          screens(browser, scripts, [settings = folder / blurcef::kSettingsFile] { return blurcef::isTogetherIn(settings, &complain); }),
           map(browser), electrics(browser)
     {
     }
@@ -133,7 +129,7 @@ void start()
     blurcef::info("BlurCef {}", BLURCEF_VERSION);
     if (!blurcef::isKnownGame())
         return;
-    createSettings(std::filesystem::path(plugin).replace_extension(L".ini"));
+    blurcef::createSettings(plugin.parent_path() / blurcef::kSettingsFile, firstSettings(), &complain);
     g_plugin = new Plugin(plugin.parent_path());
     if (!g_plugin->browser.isInstalled())
         blurcef::warning("The folder BlurCef next to BlurCef.asi has no browser in it. There will be no pages. Unpack the whole zip once more.");

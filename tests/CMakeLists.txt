@@ -12,7 +12,7 @@ target_link_libraries(map_test PRIVATE blur_cef winmm)
 
 add_executable(files_test FilesMain.cpp)
 target_link_libraries(files_test PRIVATE blur_cef winmm)
-target_compile_definitions(files_test PRIVATE ADDONS="$<TARGET_FILE:fake_BlurAddOns>")
+target_compile_definitions(files_test PRIVATE ADDONS="$<TARGET_FILE:fake_BlurAddOns>" FIRST_SETTINGS="${PROJECT_SOURCE_DIR}/src/BlurCef.json")
 # Another plugin that this one asks for the files of add-ons.
 add_library(fake_BlurAddOns MODULE FakeAddOns.cpp)
 target_link_libraries(fake_BlurAddOns PRIVATE project_options)

@@ -82,7 +82,7 @@ constexpr char kPrelude[] = R"js(((tell, isWindow) => {
     }
     Object.defineProperty(window, "BlurCef", { value: Object.freeze(api) });
 
-    // electrics.values: one table with the values of the car that the player drives, for pages, scripts, plugins and .ini files. What is written in here
+    // electrics.values: one table with the values of the car that the player drives, for pages, scripts, plugins and add-ons. What is written in here
     // counts at once in this page, and a moment later everywhere.
     const values = {}, hearers = new Map(), views = new WeakMap();
     const isNothing = value => value === undefined || value === null;

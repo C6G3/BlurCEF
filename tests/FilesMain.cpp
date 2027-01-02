@@ -1,13 +1,18 @@
-// files_test: which files a page gets. Without the browser, and without the game. BlurAddOns is only an imitation (FakeAddOns.cpp).
+// files_test: which files a page gets, and what the settings say. Without the browser, and without the game. BlurAddOns is only an imitation
+// (FakeAddOns.cpp).
 
 #include "PageFiles.hpp"
 #include "Protocol.hpp"
+#include "Settings.hpp"
 
 #include <windows.h>
 
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <optional>
+#include <string>
+#include <vector>
 
 using namespace blurcef;
 
@@ -23,10 +28,48 @@ void check(bool isGood, const char* what)
 
 std::uint32_t hudOf(PageFiles& files) { return files.ownerFor("hud"); }
 
+/// What a car says about its screens, and the player about other PCs. `folder` is for this alone.
+void readingSettings(const std::filesystem::path& folder)
+{
+    std::vector<std::string> complaints;
+    const settings::Complain complain = [&](const std::string& complaint) { complaints.push_back(complaint); };
+    const std::vector<ScreenSetup> screens = screensIn(R"({ "screens": {
+        "Dashboard": { "texture": "glow", "page": "dash.html", "size": [1024, 512], "rate": 60, "glow": "lights", "brightness": 2.5, "place": "outside", "script": "dash.lua" },
+        "Lamps": { "texture": "lamps", "page": "lamps.html" } } })", complain);
+    check(complaints.empty() && screens.size() == 2, "a car can have several screens");
+    const ScreenSetup &dash = screens.at(0), &lamps = screens.at(1);
+    check(dash.name == "Dashboard" && dash.texture == "glow" && dash.page == "dash.html" && dash.width == 1024 && dash.height == 512 && dash.perSecond == 60 && dash.glow == Glow::Lights
+              && dash.brightness == 2.5f && dash.isOutside && dash.script == "dash.lua", "... and says everything about them");
+    check(lamps.width == 1024 && lamps.height == 1024 && lamps.perSecond == 30 && lamps.glow == Glow::Engine && lamps.brightness == 1 && !lamps.isOutside && lamps.script.empty(), "... or only what it has to");
+    for (const char* bad : {R"("place": "roof")", R"("size": [8, 8])", R"("size": 1024)", R"("rate": 100)", R"("glow": "never")", R"("colour": "FF0000")"}) {
+        complaints.clear();
+        const bool isThere = screensIn(std::string(R"({ "screens": { "A": { "texture": "a", "page": "a.html", )") + bad + " } } }", complain).size() == 1;
+        check(isThere && complaints.size() == 1, complaints.empty() ? bad : complaints.front().c_str());
+    }
+    complaints.clear();
+    check(screensIn(R"({ "screens": { "A": { "texture": "a" } } })", complain).empty() && complaints.size() == 1, "a screen without a page is none");
+    complaints.clear();
+    check(screensIn("{ \"screens\": ", complain).empty() && complaints.size() == 1, "what nobody can read has no screens");
+    complaints.clear();
+    check(screensIn(std::nullopt, complain).empty() && complaints.empty(), "... nor has a car without such a file");
+
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    const std::filesystem::path own = folder / kSettingsFile;
+    const std::string first = settings::contentOf(FIRST_SETTINGS).value_or("");
+    createSettings(own, first, complain);
+    check(complaints.empty() && settings::contentOf(own) == first && isTogetherIn(own, complain) && complaints.empty(), "the player's settings are written once");
+    std::ofstream(own) << R"({ "lan": { "together": false } })";
+    createSettings(own, first, complain);
+    check(!isTogetherIn(own, complain) && complaints.empty(), "... and then they are his");
+    std::filesystem::remove_all(folder);
+}
+
 } // namespace
 
 int main()
 {
+    readingSettings(std::filesystem::current_path() / "files_test settings");
     const std::filesystem::path folder = std::filesystem::current_path() / "files_test";
     std::filesystem::remove_all(folder);
     const auto write = [&](const char* file, const char* text) {

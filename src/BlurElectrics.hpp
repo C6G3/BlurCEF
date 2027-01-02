@@ -1,7 +1,7 @@
 #pragma once
 // electrics.values from a C++ plugin of Blur (2010, PC). Copy this file into your own plugin; it needs nothing else.
 //
-// It is one table with values for the car that the player drives. Lua scripts, HTML pages, other plugins and the BlurAddOns.ini of the car use the same
+// It is one table with values for the car that the player drives. Lua scripts, HTML pages, other plugins and the BlurAddOns.json of the car use the same
 // one. The game's own numbers are in there (speed, revs, gear...), what the player can switch (hazard, headlights, siren...), and every value that
 // somebody has made up. A name can be anything, and a value a number, a text, true or false, a list, or a table. For example:
 //

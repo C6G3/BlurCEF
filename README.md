@@ -19,6 +19,8 @@ These words have a special meaning in the guides:
 **Displays in cars.** An add-on car can have a page on its dashboard. The page shows the speed, the engine speed, the gear, a map or the song, at the
 correct time.
 
+**Lamps.** A page can also be on the lamps of an add-on car. For example, the indicators become bright one after the other, or a lamp goes from red to blue with the siren.
+
 **Windows.** A Lua script can open a page above the game. Its buttons call functions of the script.
 
 **The test window.** Press **F9** during a race. A window with liquid opens, and its buttons float in it. Move the window, and the liquid moves also. If
@@ -40,9 +42,9 @@ you shake the window, the buttons fall out. This window is only a rough test. It
 
 | You want | Necessary |
 | --- | --- |
-| the test window, and all other windows | [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) 0.18 or newer |
-| a dashboard with pages | [BlurAddOns](https://github.com/C6G3/BlurAddOns) 0.17 or newer, and an add-on car |
-| buttons and knobs on the dashboard | [BlurTriggers](https://github.com/C6G3/BlurTriggers) 0.6 or newer |
+| the test window, and all other windows | [BlurScriptHook](https://github.com/C6G3/BlurScriptHook) 0.19 or newer |
+| a dashboard with pages, or lamps with pages | [BlurAddOns](https://github.com/C6G3/BlurAddOns) 0.18 or newer, and an add-on car |
+| buttons and knobs on the dashboard | [BlurTriggers](https://github.com/C6G3/BlurTriggers) 0.7 or newer |
 | to see the dashboard from the seat of the driver | [BlurAdvancedCamera](https://github.com/C6G3/BlurAdvancedCamera) |
 
 > [!NOTE]
@@ -65,7 +67,7 @@ Versions before 0.4 used the name `dinput8.dll` for `winmm.dll`. If no other mod
 | --- | --- |
 | `[game folder]\winmm.dll` | Loads plugins into the game. This is the 32-bit version of Ultimate ASI Loader. |
 | `[game folder]\scripts\BlurCef.asi` | The plugin. |
-| `[game folder]\scripts\BlurCef.ini` | Your settings. The plugin makes this file at its first start. |
+| `[game folder]\scripts\BlurCef.json` | Your settings. The plugin makes this file at its first start. |
 | `[game folder]\scripts\BlurCef` | The browser that shows the pages. |
 | `[game folder]\scripts\BlurScriptHook\test_html_menu.lua` and the folder `test_html_menu` | The test window. |
 
@@ -75,6 +77,16 @@ The first page shows after a maximum of 30 seconds, because Windows examines the
 
 To remove the plugin, delete all files and folders in `[game folder]\scripts` that start with `BlurCef`.
 
+## Settings
+
+Open `[game folder]\scripts\BlurCef.json` with a text editor. A change operates from the next lobby on.
+
+| Group | Name | Function | Usual value |
+| --- | --- | --- | --- |
+| `lan` | `together` | `true`: other players in your local network see your dashboard, and you see theirs. All players must have BlurCef. | `true` |
+
+An add-on car has a `BlurCef.json` of its own. It contains the displays of the car. See [All names in BlurCef.json](docs/MODDING.md#all-names-in-blurcefjson).
+
 ## Make your own pages
 
 | You want to | See |
@@ -83,6 +95,8 @@ To remove the plugin, delete all files and folders in `[game folder]\scripts` th
 | show data of the race | [Example 2](docs/MODDING.md#example-2-send-data-to-the-page) |
 | make a display in your car | [Example 3](docs/MODDING.md#example-3-a-display-that-shows-the-speed) |
 | add buttons to a display | [Example 4](docs/MODDING.md#example-4-a-display-with-buttons) |
+| show a warning light | [Example 5](docs/MODDING.md#example-5-a-warning-light) |
+| put a page on a lamp of your car | [Example 6](docs/MODDING.md#example-6-a-lamp-that-shows-a-page) and [Example 7](docs/MODDING.md#example-7-a-lamp-that-is-red-and-blue) |
 | know all values that a page gets | [What a page can get](docs/MODDING.md#what-a-page-can-get) |
 | find a function | [List of all functions](https://c6g3.github.io/BlurScriptHook/#helpers), groups "Web pages" and "In a web page" |
 | know how the plugin works | [How it works](docs/HOW%20IT%20WORKS.md) |
@@ -101,7 +115,7 @@ To remove the plugin, delete all files and folders in `[game folder]\scripts` th
 
 | Where you play | What occurs |
 | --- | --- |
-| local network | A player near your car sees your dashboard, if this player has BlurCef also. Your PC sends only pictures, with a maximum of 340 KB each second. To stop this, set `Together=0` in `BlurCef.ini`. |
+| local network | A player near your car sees your dashboard, if this player has BlurCef also. Your PC sends only pictures, with a maximum of 340 KB each second. To stop this, set `together` to `false` in the [settings](#settings). |
 | online | Not possible while plugins are active. See [Online play](#online-play). |
 
 ## Online play
@@ -134,11 +148,12 @@ If this does not help you, [write to us](https://github.com/C6G3/BlurCEF/issues)
 
 ## Tests
 
-These functions were tested in the game in December 2026:
+These functions were tested in the game in December 2026 and January 2027:
 
 - all buttons of the test window
 - windows during a race, above menus, and in a second race
 - the dashboard of an add-on car, with buttons and knobs
+- a page on the lamps of an add-on car: daytime lights, indicators and siren
 - the dashboard of a different player in a local network, with two copies of the game on one PC
 - a page with Vue
 

@@ -10,11 +10,13 @@ them, with full examples. Each example has a table that describes its parts.
 - [Example 4: A display with buttons](#example-4-a-display-with-buttons)
 - [Example 5: A warning light](#example-5-a-warning-light)
 - [Example 6: A lamp that shows a page](#example-6-a-lamp-that-shows-a-page)
+- [Example 7: A lamp that is red and blue](#example-7-a-lamp-that-is-red-and-blue)
 - [What a page can get](#what-a-page-can-get)
 - [All options of a window](#all-options-of-a-window)
-- [All lines of BlurCef.ini](#all-lines-of-blurcefini)
+- [All names in BlurCef.json](#all-names-in-blurcefjson)
 - [What a page cannot do](#what-a-page-cannot-do)
 - [If a page does not work](#if-a-page-does-not-work)
+- [A larger example](#a-larger-example)
 
 ## Before you start
 
@@ -140,17 +142,16 @@ This example puts a page on a display in the cabin of your car. No script is nec
 
 **1. In the 3D model**, give the display a texture of its own, for example `my_car_display`. No other part of the car, and no other car, can use this
 texture. Use the material `veh_Neon_c_g_h`. See
-[How dials and screens work](https://github.com/C6G3/Blender-Blur-Import-export/blob/main/BLUR_MATERIALS.md#how-dials-and-screens-work).
+[How dials and screens work](https://github.com/C6G3/Blur-Model-Tools/blob/main/docs/MATERIALS.md#how-dials-and-screens-work).
 
-**2. In your add-on**, write this `BlurCef.ini`:
+**2. In your add-on**, write this `BlurCef.json`. This is the full file:
 
-```ini
-[Screen Dashboard]
-Texture=my_car_display
-Page=dash.html
-Size=1024 1024
-Rate=30
-Glow=engine
+```json
+{
+    "screens": {
+        "Dashboard": { "texture": "my_car_display", "page": "dash.html", "size": [1024, 1024], "rate": 30, "glow": "engine" }
+    }
+}
 ```
 
 **3. In the folder `BlurCef` of your add-on**, make `dash.html`:
@@ -168,12 +169,13 @@ Glow=engine
 
 | Item | Function |
 | --- | --- |
-| `[Screen Dashboard]` | Makes a display with the name `Dashboard`. |
-| `Texture=` | The texture in the 3D model. The plugin replaces it with the page. |
-| `Page=` | The page. It is in the folder `BlurCef` of the same add-on. |
-| `Size=` | The width and the height of the page in pixels. Use the same proportions as the texture. |
-| `Rate=` | The number of pictures each second. The maximum is 60. A larger number makes the game slower. |
-| `Glow=engine` | The display is on while the engine runs. |
+| `"screens"` | The group that contains all displays of the car. |
+| `"Dashboard"` | Makes a display with the name `Dashboard`. |
+| `"texture"` | The texture in the 3D model. The plugin replaces it with the page. |
+| `"page"` | The page. It is in the folder `BlurCef` of the same add-on. |
+| `"size"` | The width and the height of the page in pixels. Use the same proportions as the texture. |
+| `"rate"` | The number of pictures each second. The maximum is 60. A larger number makes the game slower. |
+| `"glow": "engine"` | The display is on while the engine runs. |
 | `BlurCef.on("car", function)` | Runs the function for each new value of the car. The plugin sends these values. You do not send them. |
 | `car.speed` | The speed in meters each second. Multiply it by 3.6 for km/h, or by 2.237 for mph. |
 
@@ -183,23 +185,24 @@ One texture can contain more than one display. Put each display at its position 
 
 ## Example 4: A display with buttons
 
-A trigger on the car can change the page. It uses the plugin [BlurTriggers](https://github.com/C6G3/BlurTriggers) and a script. Add this line to
-`BlurCef.ini`:
+A trigger on the car can change the page. It uses the plugin [BlurTriggers](https://github.com/C6G3/BlurTriggers) and a script. Add `script` to the display in
+`BlurCef.json`:
 
-```ini
-Script=dash.lua
+```json
+"screens": {
+    "Dashboard": { "texture": "my_car_display", "page": "dash.html", "size": [1024, 1024], "rate": 30, "glow": "engine", "script": "dash.lua" }
+}
 ```
 
-`BlurTriggers.ini` in your add-on:
+`BlurTriggers.json` in your add-on:
 
-```ini
-[Trigger Next view]
-Point=-0.28 0.43 0.55
-View=inside
-Reach=0.02
-Text=Next view
-Script=dash.lua
-Function=next_view
+```json
+"triggers": {
+    "Next view": {
+        "point": [-0.28, 0.43, 0.55], "view": "inside", "reach": 0.02,
+        "text": "Next view", "script": "dash.lua", "function": "next_view"
+    }
+}
 ```
 
 `lua\dash.lua` in your add-on:
@@ -225,16 +228,16 @@ BlurCef.on("view", number => {
 
 | Item | Function |
 | --- | --- |
-| `[Trigger Next view]` | A point in the cabin that you can click. The [guide for triggers](https://github.com/C6G3/BlurTriggers/blob/main/docs/MODDING.md) describes all its lines. |
-| [`cef.screen("Dashboard")`](https://c6g3.github.io/BlurScriptHook/#cef.screen) | Gives you the display with this name. The name is from `[Screen Dashboard]`. |
+| `"Next view"` | A trigger: a point in the cabin that you can click. The [guide for triggers](https://github.com/C6G3/BlurTriggers/blob/main/docs/MODDING.md) describes all its names. |
+| [`cef.screen("Dashboard")`](https://c6g3.github.io/BlurScriptHook/#cef.screen) | Gives you the display with this name. The name is from `BlurCef.json`. |
 | `display:send("view", view)` | The same function as for a window. |
-| `Script=dash.lua` in `BlurCef.ini` | Lets the page call the functions of this script with `BlurCef.call()`. Without this line, only the script can send data. |
+| `"script": "dash.lua"` in `BlurCef.json` | Lets the page call the functions of this script with `BlurCef.call()`. Without it, only the script can send data. |
 | `document.body.dataset.view` | Usual JavaScript. Your CSS can use it to show the correct view. |
 
 ## Example 5: A warning light
 
 `electrics` is available in all pages. It is one table for pages, scripts and plugins, with the values of the car. The plugin
-[BlurAddOns](https://github.com/C6G3/BlurAddOns) 0.17 is necessary.
+[BlurAddOns](https://github.com/C6G3/BlurAddOns) is necessary.
 
 ```html
 <body style="margin: 0; background: black; font: 120px sans-serif">
@@ -269,16 +272,12 @@ A page can also be on a lamp on the outside of the car. In this example, four la
 **In the 3D model**, give the lamps a new texture, for example `my_car_lamps`, and the material `veh_Neon_c_g_h`. The texture has four areas with the same
 width, one for each lamp. The names of the parts are as for all indicators, for example `e_SignalLight_FrontLeft`.
 
-`BlurCef.ini`:
+`BlurCef.json`:
 
-```ini
-[Screen Lamps]
-Texture=my_car_lamps
-Page=lamps.html
-Size=256 64
-Rate=60
-Glow=always
-Place=outside
+```json
+"screens": {
+    "Lamps": { "texture": "my_car_lamps", "page": "lamps.html", "size": [256, 64], "rate": 60, "glow": "always", "place": "outside" }
+}
 ```
 
 `BlurCef\lamps.html`:
@@ -304,13 +303,53 @@ Place=outside
 
 | Item | Function |
 | --- | --- |
-| `Place=outside` | The page is on the outside of the car. Only your own car shows it. All other cars of the same type show the texture of the 3D model. The page also keeps its full speed when you look at the car from the outside. |
-| `Glow=always` | The page is also bright when the engine is off. |
+| `"place": "outside"` | The page is on the outside of the car. Only your own car shows it. All other cars of the same type show the texture of the 3D model. The page also keeps its full speed when you look at the car from the outside. |
+| `"glow": "always"` | The page is also bright when the engine is off. |
 | `signal_left_lamp` | A value of BlurAddOns. It is `true` each time the lamps of the left indicator are bright. |
 | `transition: opacity 50ms 55ms` | Usual CSS: the change starts after 55 milliseconds, and it continues for 50 milliseconds. Each lamp starts later than the one before it. |
 | `background: black` | A black area of the page is a lamp that is off. |
 
 A player who does not have BlurCef sees the texture. BlurAddOns then makes all lamps bright at the same time.
+
+The light of these lamps on the road follows the page. See [Flares and cookies](https://github.com/C6G3/BlurAddOns/blob/main/docs/LIGHTS-AND-SIREN.md#flares-and-cookies).
+
+## Example 7: A lamp that is red and blue
+
+A texture has one color, but a page can change its color at each moment. Thus one lamp can be red, and then blue. In this example, the four lamps of example 6 are the lamps
+of a siren. The 3D model and `BlurCef.json` stay as they are. Only the page is different:
+
+```html
+<body style="margin: 0; background: black">
+    <script>
+        const lamps = [0, 1, 2, 3].map(number => {
+            const lamp = document.createElement("div");
+            lamp.style.cssText = `position: absolute; left: ${number * 64}px; width: 64px; height: 64px`;
+            document.body.append(lamp);
+            return lamp;
+        });
+        setInterval(() => {
+            const step = Math.floor(performance.now() / 150);
+            lamps.forEach((lamp, number) => {
+                const color = (step + number) % 2 ? "red" : "blue";
+                lamp.style.background = electrics.values.siren ? color : "black";
+            });
+        }, 30);
+    </script>
+</body>
+```
+
+| Item | Function |
+| --- | --- |
+| `document.createElement("div")` | Usual JavaScript: makes one area of the page for each lamp, as in example 6. |
+| `setInterval(function, 30)` | Runs the function each 30 milliseconds. |
+| `Math.floor(performance.now() / 150)` | The number of the step. It goes up by 1 each 150 milliseconds. |
+| `(step + number) % 2 ? "red" : "blue"` | Each lamp changes its color with each step. Two lamps that are side by side have different colors. |
+| `electrics.values.siren` | `true` while the siren is on. Without the siren, the lamps are black, thus they are off. |
+
+BlurAddOns looks at the page in each frame. Thus each lamp puts red light and blue light on the road, together with the page.
+
+To use the lamps for the indicators also, put the code of the two examples into one page. Use `electrics.values.signal_left_lamp` first, because an indicator is more important than
+the siren.
 
 ## What a page can get
 
@@ -331,7 +370,8 @@ The plugin sends these values to all pages. No script is necessary.
 | `car.heading` | the direction in degrees: 0 is up on the map, and 90 is right |
 | `car.car` | the number of the car |
 
-The function gets a second value: the seconds since the last picture, in the time of the game.
+The function gets a second value: the number of seconds that passed in the game. It goes up all the time. In slow motion it goes up slowly, and during a
+pause it stops. To measure a time, subtract an older number from it.
 
 `BlurCef.on("map", map => …)`, one time for each race:
 
@@ -360,20 +400,25 @@ To close its own window, a page calls [`BlurCef.hide()`](https://c6g3.github.io/
 `window:close()` closes the window permanently. `window:is_shown()` tells you if it shows. `window:on_show(function)` runs a function each time the window
 shows or hides.
 
-## All lines of BlurCef.ini
+## All names in BlurCef.json
 
-`BlurCef.ini` in an add-on. Each display has its own `[Screen …]`.
+`BlurCef.json` in an add-on contains the group `screens`. Each display is a group in it, and its name is your decision.
 
-| Line | Function | Permitted values | If the line is not there |
+The rules for the brackets, commas and quotation marks are the same for all plugins:
+[How to write the file](https://github.com/C6G3/BlurAddOns/blob/main/docs/ADD-ON-SETTINGS.md#how-to-write-the-file).
+
+| Name | Function | Permitted values | If it is not there |
 | --- | --- | --- | --- |
-| `Texture=` | The texture in the 3D model. | a name | The display does not work. |
-| `Page=` | The page. | a `.html` file | The display does not work. |
-| `Size=` | The width and the height in pixels. | 16 to 4096 | `1024 1024` |
-| `Rate=` | Pictures each second. | 1 to 60 | `30` |
-| `Glow=` | When the display is on. | `engine`, `lights`, `always` | `engine` |
-| `Brightness=` | How bright the display is. | 0 to 10 | `1` |
-| `Script=` | A script that the page can call. | a `.lua` file | The page cannot call a script. |
-| `Place=` | `outside`: for lamps on the outside of the car. See [Example 6](#example-6-a-lamp-that-shows-a-page). | `inside`, `outside` | `inside` |
+| `texture` | The texture in the 3D model. | a name | The display does not work. |
+| `page` | The page. | a `.html` file | The display does not work. |
+| `size` | The width and the height in pixels. | 16 to 4096 | `[1024, 1024]` |
+| `rate` | Pictures each second. | 1 to 60 | `30` |
+| `glow` | When the display is on. | `"engine"`, `"lights"`, `"always"` | `"engine"` |
+| `brightness` | How bright the display is. | 0 to 10 | `1` |
+| `script` | A script that the page can call. | a `.lua` file | The page cannot call a script. |
+| `place` | `"outside"`: for lamps on the outside of the car. See [Example 6](#example-6-a-lamp-that-shows-a-page). | `"inside"`, `"outside"` | `"inside"` |
+
+If there is an error, `BlurCef.log` shows the number of the line, and the names that are possible there.
 
 A part of a page can be on with the lights of the car, not with the engine. Add `data-glow="lights"` to its HTML element. Use this for printed dials.
 
@@ -396,17 +441,13 @@ Open `[game folder]\scripts\BlurCef.log`. It contains the errors of the plugin a
 | The window does not show. | The script has an error. | Press F8 in the game, and look at the page **Scripts**. |
 | The window is empty. | The page has an error, or its name is incorrect. | Open the page in a usual browser. Errors that are not about `BlurCef` show there also. |
 | A click does nothing. | `mouse = true` is missing, or the function in the script is `local`. | Correct the script. |
-| The display shows your texture, not the page. | `Texture=` has a different name than the texture in the 3D model. | Open the model in [26Viewer](https://github.com/C6G3/26Viewer), and click **Textures…**. |
+| The display shows your texture, not the page. | `texture` has a different name than the texture in the 3D model. | Open the model in [26Viewer](https://github.com/C6G3/26Viewer), and click **Textures…**. |
 | The same, and the name is correct. | The texture belongs to a car of the game. The plugin does not find such textures. | Give the display a new texture with a new name. |
 | The first page shows after 30 seconds. | Windows examines the browser one time. | Wait. The subsequent pages show after one second. |
 
-## Related guides
+## A larger example
 
-| Guide | Subject |
-| --- | --- |
-| [How it works](HOW%20IT%20WORKS.md) | The structure of the plugin, for programmers. |
-| [Write scripts](https://github.com/C6G3/BlurScriptHook/blob/main/docs/MODDING.md) | Lua for beginners in Blur. |
-| [Make triggers](https://github.com/C6G3/BlurTriggers/blob/main/docs/MODDING.md) | Points on the car that you can click. |
-| [Shared files](https://github.com/C6G3/BlurAddOns/blob/main/docs/SHARED-FILES.md) | Use pages of a different add-on. |
-| [Shared values](https://github.com/C6G3/BlurAddOns/blob/main/docs/SHARED-VALUES.md) | `electrics.values`: one table for pages, scripts and plugins. |
-| `test_html_menu.lua` and the folder `test_html_menu` in `[game folder]\scripts\BlurScriptHook` | A larger example: a window with liquid and buttons. |
+The test window of the plugin is a larger example: a window with liquid and buttons. Its files are `test_html_menu.lua` and the folder `test_html_menu` in
+`[game folder]\scripts\BlurScriptHook`.
+
+All guides for an add-on: [Make your own add-on](https://github.com/C6G3/BlurAddOns#make-your-own-add-on).

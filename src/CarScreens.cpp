@@ -73,10 +73,8 @@ void CarScreens::readCars()
     const auto* const* cars = *reinterpret_cast<const std::uint32_t* const* const*>(blur::address::kCars);
     for (int i = 0; i < count; ++i) {
         const std::uint32_t number = cars[i][blur::address::kNumberInCar / 4];
-        const std::optional<std::string> ini = fileOfAddOn(number, "BlurCef.ini");
-        if (!ini)
-            continue;
-        for (ScreenSetup& setup : screensIn(*ini, [&](const std::string& problem) { warning("BlurCef.ini of car {}: {}.", number, problem); })) {
+        const settings::Complain complain = [number](const std::string& problem) { warning("{} of car {}, {}.", kSettingsFile, number, problem); };
+        for (ScreenSetup& setup : screensIn(fileOfAddOn(number, kSettingsFile), complain)) {
             info("Car {}: \"{}\" shows {}, {} x {}, {} times per second.", number, setup.texture, setup.page, setup.width, setup.height, setup.perSecond);
             m_wanted.push_back({number, std::move(setup)});
         }

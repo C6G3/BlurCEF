@@ -21,7 +21,7 @@ the game shows the last picture for a longer time. When the game stops, the pipe
 
 ## A page on a screen of a car
 
-- **The texture.** The `BlurCef.ini` of a car contains the name of a texture in its 3D model, and the page for it. When the game loads this texture, the
+- **The texture.** The `BlurCef.json` of a car contains the name of a texture in its 3D model, and the page for it. When the game loads this texture, the
   plugin replaces it with its own texture. The screen shows the texture of the 3D model until the page gives its first picture.
 - **The number of pictures.** A page does not make more pictures than the game. When the player is out of the car, it makes fewer pictures. When no person
   can see the screen, it makes no pictures.
@@ -30,7 +30,7 @@ the game shows the last picture for a longer time. When the game stops, the pipe
   Without a correction, a dashboard gets the number of a different lamp. Thus the plugin sets this number each time the game uses a texture of the plugin
   (`src/Glow.cpp`).
 - **Two materials.** The shader uses the fourth number of a pixel for its light. `data-glow="engine"` is a display. It is dark glass when the engine is
-  off. `data-glow="lights"` is text with lamps behind it. These lamps are on when the lights of the car are on. The line `Glow=` in the ini file sets this
+  off. `data-glow="lights"` is text with lamps behind it. These lamps are on when the lights of the car are on. `glow` in `BlurCef.json` sets this
   for the full screen (`browser/Shade.hpp`).
 - **The colors.** The game shows items with light approximately 1.55 times brighter than their color, up to white. The browser corrects this.
 
@@ -62,7 +62,7 @@ because programs must not go from PC to PC. Thus the other PCs get pictures of t
 
 A dashboard of 1024 x 1024 pixels with needles and numbers that move continuously uses 340 KB each second. The first full picture has 100 KB.
 
-This is automatic for all cars with a `BlurCef.ini`. If the other player also has the add-on, there are no pictures from the network. The browser on that PC
+This is automatic for all cars with a `BlurCef.json`. If the other player also has the add-on, there are no pictures from the network. The browser on that PC
 then makes the picture, with the data of the car from the game. Online, this function is off.
 
 ## A window on the picture
